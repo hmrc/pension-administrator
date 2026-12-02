@@ -249,8 +249,14 @@ class InvitationsCacheRepository @Inject()(
       Filters.and(filters *)
     }
     collection.deleteOne(selector).toFuture().map { result =>
-      logger.info(s"Removing row from collection $collectionName")
-      result.wasAcknowledged
+      if (result.wasAcknowledged) {
+        logger.warn(s"Deleted ${result.getDeletedCount} documents from $collectionName")
+        result.getDeletedCount > 0
+      } else {
+        logger.warn(s"Deletion not acknowledged for $collectionName")
+        false
+      }
+
     }
   }
 }
