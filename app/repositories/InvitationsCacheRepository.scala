@@ -241,22 +241,17 @@ class InvitationsCacheRepository @Inject()(
     }
   }
 
-  def remove(mapOfKeys: Map[String, String])(implicit ec: ExecutionContext): Future[Boolean] = {
+  def remove(mapOfKeys: Map[String, String])(implicit ec: ExecutionContext): Future[Long] = {
     val selector = if (encrypted) {
       filterEncryptKeys(mapOfKeys)
     } else {
       val filters = mapOfKeys.map(t => Filters.equal(t._1, t._2)).toList
       Filters.and(filters *)
     }
-    collection.deleteOne(selector).toFuture().map { result =>
-      if (result.wasAcknowledged) {
-        logger.warn(s"Deleted ${result.getDeletedCount} documents from $collectionName")
-        result.getDeletedCount > 0
-      } else {
-        logger.warn(s"Deletion not acknowledged for $collectionName")
-        false
+    collection.deleteOne(selector)
+      .toFuture()
+      .map { result =>
+        result.getDeletedCount
       }
-
-    }
   }
 }
