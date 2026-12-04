@@ -19,6 +19,7 @@ package controllers.cache
 import com.google.inject.Inject
 import controllers.actions.PsaPspEnrolmentAuthAction
 import models.Invitation
+import play.api.Logging
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents, Result}
 import repositories.InvitationsCacheRepository
@@ -34,7 +35,7 @@ class InvitationsCacheController @Inject()(
                                             val authConnector: AuthConnector,
                                             cc: ControllerComponents,
                                             authAction: PsaPspEnrolmentAuthAction
-                                          )(implicit val ec: ExecutionContext) extends BackendController(cc) with AuthorisedFunctions {
+                                          )(implicit val ec: ExecutionContext) extends BackendController(cc) with AuthorisedFunctions with Logging {
 
   def add: Action[AnyContent] = authAction.async {
     implicit request =>
@@ -64,33 +65,40 @@ class InvitationsCacheController @Inject()(
 
   def get: Action[AnyContent] = authAction.async {
     implicit request =>
-        request.headers.get("inviteePsaId").flatMap { inviteePsaId =>
-          request.headers.get("pstr").map { pstr =>
-            getByMap(Map("inviteePsaId" -> inviteePsaId, "pstr" -> pstr))
-          }
-        }.getOrElse(Future.successful(BadRequest))
+      (for {
+        inviteePsaId <- request.headers.get("inviteePsaId")
+        pstr <- request.headers.get("pstr")
+      } yield {
+        getByMap(Map("inviteePsaId" -> inviteePsaId, "pstr" -> pstr))
+      }).getOrElse(Future.successful(BadRequest))
   }
 
   def getForScheme: Action[AnyContent] = authAction.async {
     implicit request =>
-        request.headers.get("pstr").map(pstr => getByMap(Map("pstr" -> pstr)))
-          .getOrElse(Future.successful(BadRequest))
+      request.headers.get("pstr").map(pstr => getByMap(Map("pstr" -> pstr)))
+        .getOrElse(Future.successful(BadRequest))
   }
 
   def getForInvitee: Action[AnyContent] = authAction.async {
     implicit request =>
-        request.headers.get("inviteePsaId").map(inviteePsaId => getByMap(Map("inviteePsaId" -> inviteePsaId)))
-          .getOrElse(Future.successful(BadRequest))
+      request.headers.get("inviteePsaId").map(inviteePsaId => getByMap(Map("inviteePsaId" -> inviteePsaId)))
+        .getOrElse(Future.successful(BadRequest))
   }
 
   def remove: Action[AnyContent] = authAction.async {
     implicit request =>
-        request.headers.get("inviteePsaId").flatMap(
-          inviteePsaId =>
-            request.headers.get("pstr").map(
-              pstr =>
-                repository.remove(Map("inviteePsaId" -> inviteePsaId, "pstr" -> pstr)).map(_ => Ok)
-            )
-        ).getOrElse(Future.successful(BadRequest))
+      (for {
+        inviteePsaId <- request.headers.get("inviteePsaId")
+        pstr <- request.headers.get("pstr")
+      } yield {
+        repository
+          .remove(Map("inviteePsaId" -> inviteePsaId, "pstr" -> pstr))
+          .map { deleteCount =>
+            logger.warn(s"Delete count: $deleteCount for PsaId: $inviteePsaId, PSTR: $pstr")
+            if (deleteCount == 0) throw new RuntimeException(s"No invitation deleted from cache. PsaId: $inviteePsaId PSTR: $pstr")
+            Ok
+          }
+      }).getOrElse(Future.successful(BadRequest))
   }
+
 }
