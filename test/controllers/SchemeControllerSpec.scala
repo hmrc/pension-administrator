@@ -18,7 +18,6 @@ package controllers
 
 import base.{JsonFileReader, SpecBase}
 import connectors.HipConnector
-import connectors.RegistrationConnectorSpec.request
 import models.PsaToBeRemovedFromScheme
 import models.admin.PsaRegHipMigrationToggle
 import org.apache.pekko.stream.Materializer
