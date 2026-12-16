@@ -20,7 +20,7 @@ import sbt.*
 object AppDependencies {
 
   private val bootstrapVersion = "10.9.0"
-  private val mongoVersion = "2.14.0"
+  private val mongoVersion = "2.15.0"
 
   private val compile: Seq[ModuleID] = Seq(
     ws,
@@ -28,7 +28,7 @@ object AppDependencies {
     "uk.gov.hmrc"                  %% "bootstrap-backend-play-30"            % bootstrapVersion,
     "com.networknt"                %  "json-schema-validator"                % "1.5.8",
     "uk.gov.hmrc"                  %% "domain-play-30"                       % "13.0.0",
-    "uk.gov.hmrc"                  %% "mongo-feature-toggles-client-play-30" % "2.5.0",
+    "uk.gov.hmrc"                  %% "mongo-feature-toggles-client-play-30" % "3.2.0",
   )
 
   private val test: Seq[ModuleID] = Seq(
