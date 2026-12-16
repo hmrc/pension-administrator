@@ -20,5 +20,4 @@ import uk.gov.hmrc.mongoFeatureToggles.model.FeatureFlagName
 
 case object PsaRegHipMigrationToggle extends FeatureFlagName {
   override val name: String = "psa-reg-hip-migration-toggle"
-  override val description: Option[String] = Some("Migrate PSA registration to HIP")
 }
