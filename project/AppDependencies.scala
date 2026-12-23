@@ -19,7 +19,7 @@ import sbt.*
 
 object AppDependencies {
 
-  private val bootstrapVersion = "10.9.0"
+  private val bootstrapVersion = "10.10.0"
   private val mongoVersion = "2.15.0"
 
   private val compile: Seq[ModuleID] = Seq(
@@ -28,13 +28,13 @@ object AppDependencies {
     "uk.gov.hmrc"                  %% "bootstrap-backend-play-30"            % bootstrapVersion,
     "com.networknt"                %  "json-schema-validator"                % "1.5.8",
     "uk.gov.hmrc"                  %% "domain-play-30"                       % "13.0.0",
-    "uk.gov.hmrc"                  %% "mongo-feature-toggles-client-play-30" % "3.2.0",
+    "uk.gov.hmrc"                  %% "mongo-feature-toggles-client-play-30" % "3.3.0",
   )
 
   private val test: Seq[ModuleID] = Seq(
     "uk.gov.hmrc"            %% "bootstrap-test-play-30"  % bootstrapVersion,
     "uk.gov.hmrc.mongo"      %% "hmrc-mongo-test-play-30" % mongoVersion,
-    "org.scalatest"          %% "scalatest"               % "3.2.19",
+    "org.scalatest"          %% "scalatest"               % "3.2.20",
     "org.scalatestplus"      %% "scalacheck-1-17"         % "3.2.18.0",
     "org.scalatestplus"      %% "mockito-4-6"             % "3.2.15.0",
     "org.scalatestplus.play" %% "scalatestplus-play"      % "7.0.2",
