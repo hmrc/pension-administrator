@@ -30,7 +30,7 @@ trait HttpResponseHelper extends HttpErrorFunctions {
   def handleErrorResponse(methodContext: String,
                           url: String,
                           response: HttpResponse,
-                          badResponseSeq: Seq[String]): HttpException =
+                          badResponseSeq: Seq[String] = Seq.empty[String]): HttpException =
 
     response.status match {
       case BAD_REQUEST if badResponseSeq.exists(response.body.contains(_)) =>

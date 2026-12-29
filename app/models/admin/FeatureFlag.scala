@@ -18,6 +18,11 @@ package models.admin
 
 import uk.gov.hmrc.mongoFeatureToggles.model.FeatureFlagName
 
-case object PsaRegHipMigrationToggle extends FeatureFlagName {
-  override val name: String = "psa-reg-hip-migration-toggle"
-}
+trait HipMigrationToggle(api: String) extends FeatureFlagName:
+  override val name: String = s"api-$api-hip-migration-toggle"
+  
+case object PsaRegHipMigrationToggle  extends HipMigrationToggle("psa-reg")
+case object Api1445HipMigrationToggle extends HipMigrationToggle("1445")
+case object Api1442HipMigrationToggle extends HipMigrationToggle("1442")
+case object Api1857HipMigrationToggle extends HipMigrationToggle("1857")
+case object Api1461HipMigrationToggle extends HipMigrationToggle("1461")

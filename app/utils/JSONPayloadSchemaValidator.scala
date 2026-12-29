@@ -17,9 +17,10 @@
 package utils
 
 import com.fasterxml.jackson.databind.ObjectMapper
-import com.networknt.schema.{JsonSchemaFactory, SpecVersion, ValidationMessage}
-import play.api.libs.json._
+import com.networknt.schema.{JsonSchemaFactory, SchemaLocation, SpecVersion, ValidationMessage}
+import play.api.libs.json.*
 
+import java.nio.file.Paths
 import scala.jdk.CollectionConverters.CollectionHasAsScala
 
 class JSONPayloadSchemaValidator {
@@ -31,6 +32,22 @@ class JSONPayloadSchemaValidator {
     val mapper = new ObjectMapper()
     val jsonNode = mapper.readTree(data.toString())
 
+    val set = schema.validate(jsonNode).asScala.toSet
+
+    set.map {
+      message =>
+        val value = valueFromJson(message, data)
+        ValidationFailure(message.getType, message.getMessage, value)
+    }
+  }
+
+  def validateJsonPayload(schemaFileName: String, schemaPath: String, data: JsValue): Set[ValidationFailure] = {
+    val schemaUrl = s"${Paths.get(schemaFileName).toUri}#/components/schemas/$schemaPath"
+    val factory = JsonSchemaFactory.getInstance(SpecVersion.VersionFlag.V4)
+    val schema = factory.getSchema(SchemaLocation.of(schemaUrl))
+    
+    val mapper = new ObjectMapper()
+    val jsonNode = mapper.readTree(data.toString())
     val set = schema.validate(jsonNode).asScala.toSet
 
     set.map {

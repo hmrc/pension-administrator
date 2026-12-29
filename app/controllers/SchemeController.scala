@@ -18,7 +18,7 @@ package controllers
 
 import com.google.inject.Inject
 import connectors.{DesConnector, HipConnector}
-import models.admin.PsaRegHipMigrationToggle
+import models.admin.{Api1461HipMigrationToggle, PsaRegHipMigrationToggle}
 import models.{PsaToBeRemovedFromScheme, PsaToBeRemovedFromSchemeSelf}
 import play.api.Logger
 import play.api.libs.json.Json
@@ -64,30 +64,35 @@ class SchemeController @Inject()(
     } recoverWith recoverFromError
   }
 
-  def getPsaDetailsSelf: Action[AnyContent] = psaAuthAction.async {
-    implicit request =>
-      featureFlagService.get(PsaRegHipMigrationToggle).flatMap { toggle =>
-        if (toggle.isEnabled) {
-          hipConnector.getPSASubscriptionDetails(request.psaId.id).map {
-            case Right(psaDetails) => Ok(Json.toJson(psaDetails))
-            case Left(e) => result(e)
-          }
-        } else {
-          desConnector.getPSASubscriptionDetails(request.psaId.id).map {
-            case Right(psaDetails) => Ok(Json.toJson(psaDetails))
-            case Left(e) => result(e)
-          }
-        }
+  def getPsaDetailsSelf: Action[AnyContent] = psaAuthAction.async { implicit request =>
+    val psaId = request.psaId.id
+
+    featureFlagService.get(PsaRegHipMigrationToggle).flatMap { toggle =>
+      val response =
+        if (toggle.isEnabled) hipConnector.getPSASubscriptionDetails(psaId)
+        else desConnector.getPSASubscriptionDetails(psaId)
+
+      response.map {
+        case Right(psaDetails) => Ok(Json.toJson(psaDetails))
+        case Left(e) => result(e)
       }
+    }
   }
 
   def removePsa(srn: String): Action[PsaToBeRemovedFromSchemeSelf] =
     (psaAuthAction andThen psaSchemeAuthAction(srn)).async(parse.json[PsaToBeRemovedFromSchemeSelf]) { implicit request =>
       val body = request.body
-      desConnector.removePSA(PsaToBeRemovedFromScheme(request.psaId.id, body.pstr, body.removalDate)) map {
-        case Right(_) =>
-          NoContent
-        case Left(e) => result(e)
+      val psaToRemove = PsaToBeRemovedFromScheme(request.psaId.id, body.pstr, body.removalDate)
+
+      featureFlagService.get(Api1461HipMigrationToggle).flatMap { toggle =>
+        val response =
+          if (toggle.isEnabled) hipConnector.removePSA(psaToRemove)
+          else desConnector.removePSA(psaToRemove)
+
+        response.map {
+          case Right(_) => NoContent
+          case Left(e) => result(e)
+        }
       }
     }
 
@@ -107,7 +112,7 @@ class SchemeController @Inject()(
       }
   }
 
-  def updatePsaSelf: Action[AnyContent] = psaAuthAction.async {
+  def updatePsaSelf(): Action[AnyContent] = psaAuthAction.async {
     implicit request =>
 
       request.body.asJson match {

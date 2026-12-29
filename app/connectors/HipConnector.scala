@@ -19,7 +19,8 @@ package connectors
 import audit.*
 import com.google.inject.Inject
 import config.AppConfig
-import models.PsaSubscription
+import connectors.helper.HeaderUtils
+import models.{PsaSubscription, PsaToBeRemovedFromScheme}
 import play.api.Logging
 import play.api.http.Status.*
 import play.api.libs.json.*
@@ -28,12 +29,7 @@ import play.api.mvc.RequestHeader
 import uk.gov.hmrc.http.*
 import uk.gov.hmrc.http.client.HttpClientV2
 import utils.JsonTransformations.PSASubscriptionDetailsTransformer
-import utils.{ErrorHandler, HttpResponseHelper}
-
-import java.nio.charset.StandardCharsets
-import java.time.format.DateTimeFormatter
-import java.time.{Instant, ZoneId, ZonedDateTime}
-import java.util.{Base64, UUID}
+import utils.{ErrorHandler, HttpResponseHelper, JSONPayloadSchemaValidator}
 import scala.concurrent.{ExecutionContext, Future}
 
 class HipConnector @Inject()(
@@ -41,51 +37,33 @@ class HipConnector @Inject()(
   config: AppConfig,
   auditService: AuditService,
   schemeAuditService: SchemeAuditService,
-  psaSubscriptionDetailsTransformer: PSASubscriptionDetailsTransformer
+  psaSubscriptionDetailsTransformer: PSASubscriptionDetailsTransformer,
+  jsonPayloadSchemaValidator: JSONPayloadSchemaValidator,
+  headerUtils: HeaderUtils
 )(implicit ec: ExecutionContext)
   extends HttpResponseHelper
     with ErrorHandler
     with Logging {
 
-  private val token: String =
-    Base64
-      .getEncoder
-      .encodeToString(s"${config.hipClientId}:${config.hipClientSecret}".getBytes(StandardCharsets.UTF_8))
-
-  private val xReceiptDate: String =
-    ZonedDateTime
-      .ofInstant(Instant.now(), ZoneId.of("UTC"))
-      .withNano(0)
-      .format(DateTimeFormatter.ISO_INSTANT)
-
-  private def headers: Seq[(String, String)] =
-    Seq(
-      "X-Transmitting-System" -> "HIP",
-      "X-Originating-System"  -> "PSA",
-      "X-Receipt-Date"        -> xReceiptDate,
-      "correlationid"         -> UUID.randomUUID().toString,
-      "Authorization"         -> s"Basic $token"
-    )
-
   def getPSASubscriptionDetails(psaId: String)
                                (implicit hc: HeaderCarrier, rh: RequestHeader): Future[Either[HttpException, JsValue]] =
     http
       .get(url"${config.hipPsaSubscriptionDetailsUrl.format(psaId)}")
-      .setHeader(headers *)
+      .setHeader(headerUtils.hipHeader("PSA") *)
       .execute[HttpResponse]
       .map(handleInboundResponse)
       .andThen {
         schemeAuditService.sendPSADetailsEvent(psaId)(auditService.sendEvent)
       }
       .andThen {
-        logWarning("PSA subscription details")
+        logWarning("PSA subscription details", "HIP")
       }
 
   def registerPSA(data: JsValue)
                  (implicit hc: HeaderCarrier): Future[Either[HttpException, JsValue]] =
     http
       .post(url"${config.hipPsaSubscriptionCreateUrl}")
-      .setHeader(headers *)
+      .setHeader(headerUtils.hipHeader("PSA") *)
       .withBody(data)
       .execute[HttpResponse]
       .map(handleOutboundResponse)
@@ -94,19 +72,56 @@ class HipConnector @Inject()(
                (implicit hc: HeaderCarrier): Future[Either[HttpException, JsValue]] =
     http
       .put(url"${config.hipPsaVariationDetailsUrl.format(psaId)}")
-      .setHeader(headers *)
+      .setHeader(headerUtils.hipHeader("PSA") *)
       .withBody(data)
       .execute[HttpResponse]
       .map(handleOutboundResponse)
+
+  def removePSA(psaToBeRemoved: PsaToBeRemovedFromScheme)
+                          (implicit
+                           headerCarrier: HeaderCarrier,
+                           ec: ExecutionContext,
+                           request: RequestHeader): Future[Either[HttpException, JsValue]] = {
+
+      implicit val hc: HeaderCarrier = headerCarrier.withExtraHeaders(headerUtils.hipHeader *)
+      val url = url"${config.hipRemovePsaUrl.format(psaToBeRemoved.pstr)}"
+      val data: JsValue = Json.obj(
+        "ceaseIDType" -> "PSAID",
+        "ceaseNumber" -> psaToBeRemoved.psaId,
+        "initiatedIDType" -> "PSAID",
+        "initiatedIDNumber" -> psaToBeRemoved.psaId,
+        "ceaseDate" -> psaToBeRemoved.removalDate.toString
+      )
+      removePSAFromScheme(url, data, psaToBeRemoved)(using hc, implicitly, implicitly)
+    }
+
+  private def removePSAFromScheme(url: java.net.URL,
+                                  data: JsValue,
+
+                                  psaToBeRemoved: PsaToBeRemovedFromScheme)
+                                 (implicit hc: HeaderCarrier,
+                                  ec: ExecutionContext,
+                                  request: RequestHeader): Future[Either[HttpException, JsValue]] = {
+
+    val validationResult =
+      jsonPayloadSchemaValidator.validateJsonPayload(
+        "/resources/schemas/EPID1836_Pension_Online_Scheme_openapi_v0.5.0.yaml", "API1461_request", data)
+
+    if (validationResult.nonEmpty)
+      throw PSAValidationFailureException(s"Invalid payload when registerPSA :-\n${validationResult.mkString}")
+    else
+      http.post(url).withBody( data).setHeader(headerUtils.hipHeader *).execute[HttpResponse]
+        .map(handleOutboundResponse)
+        .andThen(schemeAuditService.sendPSARemovalAuditEvent(psaToBeRemoved)(auditService.sendEvent))
+        .andThen(logWarning("Remove PSA from scheme", "HIP"))
+  }
 
   private def handleOutboundResponse(response: HttpResponse): Either[HttpException, JsValue] =
     response.status match {
       case OK | CREATED =>
         response.json \ "success" match {
-          case JsDefined(value) =>
-            Right(value)
-          case _ =>
-            Left(HttpException(response.body, response.status))
+          case JsDefined(value) => Right(value)
+          case _ => Left(HttpException(response.body, response.status))
         }
       case UNPROCESSABLE_ENTITY =>
         response.json \ "errors" \ "code" match {
@@ -114,11 +129,9 @@ class HipConnector @Inject()(
             Left(ConflictException(response.body))
           case JsDefined(code) if code.as[String] == "007" =>
             Left(ForbiddenException("PSA_ACTIVE_RELATIONSHIP_EXISTS"))
-          case _ =>
-            Left(UnprocessableEntityException(response.body))
+          case _ => Left(UnprocessableEntityException(response.body))
         }
-      case _ =>
-        Left(HttpException(response.body, response.status))
+      case _ => Left(HttpException(response.body, response.status))
     }
 
   private def handleInboundResponse(response: HttpResponse): Either[HttpException, JsValue] =
