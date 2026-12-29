@@ -19,6 +19,7 @@ package controllers
 import base.JsonFileReader
 import connectors.AssociationConnector
 import models.*
+import models.admin.Api1445HipMigrationToggle
 import org.mockito.ArgumentMatchers.*
 import org.mockito.Mockito.*
 import org.scalatest.BeforeAndAfterEach
@@ -32,8 +33,11 @@ import play.api.mvc.{AnyContentAsEmpty, BodyParsers, RequestHeader}
 import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.MinimalDetailsCacheRepository
+import service.ConnectorService
 import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.http.*
+import uk.gov.hmrc.mongoFeatureToggles.model.FeatureFlag
+import uk.gov.hmrc.mongoFeatureToggles.services.FeatureFlagService
 import utils.{AuthUtils, FakePsaSchemeAuthAction}
 
 import scala.annotation.unused
@@ -46,11 +50,14 @@ class AssociationControllerSpec extends AsyncFlatSpec with JsonFileReader with M
   override def beforeEach(): Unit = {
     super.beforeEach()
     reset(mockauthConnector)
+    reset(featureFlagService)
     reset(mockMinimalDetailsCacheRepository)
     when(mockMinimalDetailsCacheRepository.get(any())(using any()))
       .thenReturn(Future.successful {
         None
       })
+    when(featureFlagService.get(any)).thenReturn(Future.successful(FeatureFlag(Api1445HipMigrationToggle, isEnabled = false)))
+    when(mockConnectorService.getAssociationConnector(false)).thenReturn(fakeAssociationConnector)
     when(mockMinimalDetailsCacheRepository.upsert(any(), any())(using any()))
       .thenReturn(Future.successful(()))
     AuthUtils.authStub(mockauthConnector)
@@ -382,6 +389,8 @@ object AssociationControllerSpec extends MockitoSugar {
 
   val fakeAssociationConnector = new FakeAssociationConnector
   val mockauthConnector: AuthConnector = mock[AuthConnector]
+  val mockConnectorService: ConnectorService = mock[ConnectorService]
+  val featureFlagService: FeatureFlagService = mock[FeatureFlagService]
   lazy val mockMinimalDetailsCacheRepository: MinimalDetailsCacheRepository = mock[MinimalDetailsCacheRepository]
 
   val application: Application = GuiceApplicationBuilder()
@@ -391,7 +400,7 @@ object AssociationControllerSpec extends MockitoSugar {
     .build()
 
   def controller(): AssociationController = {
-    new AssociationController(fakeAssociationConnector, mockMinimalDetailsCacheRepository,
+    new AssociationController(mockConnectorService, featureFlagService, mockMinimalDetailsCacheRepository,
       new actions.PsaPspEnrolmentAuthAction(mockauthConnector, application.injector.instanceOf[BodyParsers.Default]),
       new actions.PsaEnrolmentAuthAction(mockauthConnector, application.injector.instanceOf[BodyParsers.Default]),
       new FakePsaSchemeAuthAction(),

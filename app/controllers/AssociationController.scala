@@ -16,13 +16,15 @@
 
 package controllers
 
-import connectors.AssociationConnector
+import models.admin.{Api1442HipMigrationToggle, Api1445HipMigrationToggle}
 import models.{AcceptedInvitation, MinimalDetails, SchemeReferenceNumber}
 import play.api.Logging
 import play.api.libs.json.{JsError, JsSuccess, Json}
 import play.api.mvc.*
 import repositories.MinimalDetailsCacheRepository
+import service.ConnectorService
 import uk.gov.hmrc.http.*
+import uk.gov.hmrc.mongoFeatureToggles.services.FeatureFlagService
 import uk.gov.hmrc.play.bootstrap.backend.controller.BackendController
 import utils.{ErrorHandler, FuzzyNameMatcher}
 
@@ -30,12 +32,13 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 
 class AssociationController @Inject()(
-  associationConnector: AssociationConnector,
-  minimalDetailsCacheRepository: MinimalDetailsCacheRepository,
-  psaPspAuth: actions.PsaPspEnrolmentAuthAction,
-  psaAuth: actions.PsaEnrolmentAuthAction,
-  schemeAuth: actions.PsaSchemeAuthAction,
-  cc: ControllerComponents
+                                       connectorService: ConnectorService,
+                                       featureFlagService: FeatureFlagService,
+                                       minimalDetailsCacheRepository: MinimalDetailsCacheRepository,
+                                       psaPspAuth: actions.PsaPspEnrolmentAuthAction,
+                                       psaAuth: actions.PsaEnrolmentAuthAction,
+                                       schemeAuth: actions.PsaSchemeAuthAction,
+                                       cc: ControllerComponents
 )(implicit val ec: ExecutionContext)
   extends BackendController(cc)
     with ErrorHandler
@@ -134,9 +137,11 @@ class AssociationController @Inject()(
         .map { json =>
           json.validate[AcceptedInvitation] match {
             case JsSuccess(acceptedInvitation, _) =>
-              associationConnector.acceptInvitation(acceptedInvitation).map {
-                case Right(_) => Created
-                case Left(e) => result(e)
+              featureFlagService.get(Api1445HipMigrationToggle).flatMap { toggle =>
+                connectorService.getAssociationConnector(toggle.isEnabled).acceptInvitation(acceptedInvitation).map {
+                  case Right(_) => Created
+                  case Left(e) => result(e)
+                }
               }
             case JsError(errors) =>
               Future.failed(new BadRequestException("Bad request received from frontend for accept invitation"))
@@ -184,13 +189,14 @@ class AssociationController @Inject()(
 
   private def getAndCacheMinimalDetails(idValue: String, idType: String, regime: String)
                                        (implicit hc: HeaderCarrier, request: RequestHeader): Future[Either[HttpException, MinimalDetails]] =
-    associationConnector.getMinimalDetails(idValue, idType, regime).flatMap {
-      case Right(psaDetails) =>
-        minimalDetailsCacheRepository
-          .upsert(idValue, Json.toJson(psaDetails))
-          .map(_ => Right(psaDetails))
-      case Left(e) =>
-        Future.successful(Left(e))
+    featureFlagService.get(Api1442HipMigrationToggle).flatMap { toggle =>
+      connectorService.getAssociationConnector(toggle.isEnabled).getMinimalDetails(idValue, idType, regime).flatMap {
+        case Right(psaDetails) =>
+          minimalDetailsCacheRepository
+            .upsert(idValue, Json.toJson(psaDetails))
+            .map(_ => Right(psaDetails))
+        case Left(e) =>
+          Future.successful(Left(e))
+      }
     }
-
 }

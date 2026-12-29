@@ -21,6 +21,8 @@ import base.JsonFileReader
 import com.github.tomakehurst.wiremock.client.WireMock.*
 import connectors.helper.{ConnectorBehaviours, HeaderUtils}
 import models.UpdateClientReferenceRequest
+import models.admin.Api1857HipMigrationToggle
+import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.*
 import org.scalatest.EitherValues
 import org.scalatest.flatspec.AsyncFlatSpec
@@ -34,9 +36,12 @@ import play.api.test.FakeRequest
 import play.api.test.Helpers.*
 import repositories.*
 import uk.gov.hmrc.http.*
+import uk.gov.hmrc.mongoFeatureToggles.model.FeatureFlag
+import uk.gov.hmrc.mongoFeatureToggles.services.FeatureFlagService
 import utils.WireMockHelper
 
 import java.time.LocalDate
+import scala.concurrent.Future
 
 class UpdateClientReferenceConnectorSpec extends AsyncFlatSpec
   with JsonFileReader
@@ -49,6 +54,7 @@ class UpdateClientReferenceConnectorSpec extends AsyncFlatSpec
   import UpdateClientReferenceConnectorSpec.*
 
   private val mockHeaderUtils = mock[HeaderUtils]
+  private val mockFeatureFlagService = mock[FeatureFlagService]
 
   override protected def bindings: Seq[GuiceableModule] =
     Seq(
@@ -57,6 +63,7 @@ class UpdateClientReferenceConnectorSpec extends AsyncFlatSpec
       bind[SessionDataCacheRepository].toInstance(mock[SessionDataCacheRepository]),
       bind[PSADataCacheRepository].toInstance(mock[PSADataCacheRepository]),
       bind[InvitationsCacheRepository].toInstance(mock[InvitationsCacheRepository]),
+      bind[FeatureFlagService].toInstance(mockFeatureFlagService),
       bind(classOf[HeaderUtils]).toInstance(mockHeaderUtils),
       bind[AuditService].toInstance(auditService)
     )
@@ -66,6 +73,8 @@ class UpdateClientReferenceConnectorSpec extends AsyncFlatSpec
     when(mockHeaderUtils.desHeader).thenReturn(Nil)
     when(mockHeaderUtils.getCorrelationId).thenReturn(testCorrelationId)
     when(mockHeaderUtils.getCorrelationIdIF).thenReturn(testCorrelationId)
+    when(mockFeatureFlagService.get(any)).
+      thenReturn(Future.successful(FeatureFlag(Api1857HipMigrationToggle, isEnabled = false)))
     super.beforeEach()
   }
 
@@ -104,13 +113,14 @@ class UpdateClientReferenceConnectorSpec extends AsyncFlatSpec
         )
     )
 
-    val x = intercept[UpdateClientRefValidationFailureException] {
+    recoverToExceptionIf[UpdateClientRefValidationFailureException](
       connector.updateClientReference(testUpdateClientReferenceInvalid, None)
+    ).map { ex =>
+      assert(ex.getMessage === "Invalid payload when updateClientReference :-\nValidationFailure(pattern,$.identifierDetails.pstr: " +
+        "does not match the regex pattern ^[0-9]{8}[A-Z]{2}$,None)ValidationFailure(pattern,$.identifierDetails.psaId: " +
+        "does not match the regex pattern ^A[0-9]{7}$,None)ValidationFailure(pattern,$.identifierDetails.pspId: " +
+        "does not match the regex pattern ^[0-2]{1}[0-9]{7}$,None)")
     }
-    assert(x.getMessage === "Invalid payload when updateClientReference :-\nValidationFailure(pattern,$.identifierDetails.pstr: " +
-      "does not match the regex pattern ^[0-9]{8}[A-Z]{2}$,None)ValidationFailure(pattern,$.identifierDetails.psaId: " +
-      "does not match the regex pattern ^A[0-9]{7}$,None)ValidationFailure(pattern,$.identifierDetails.pspId: " +
-      "does not match the regex pattern ^[0-2]{1}[0-9]{7}$,None)")
   }
 
   it should "handle BAD_REQUEST (400)" in {

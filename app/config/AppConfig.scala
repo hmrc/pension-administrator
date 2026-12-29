@@ -36,7 +36,11 @@ class AppConfig @Inject()(runModeConfiguration: Configuration, servicesConfig: S
   lazy val hipPsaSubscriptionCreateUrl: String = s"$hipURL${runModeConfiguration.underlying.getString("serviceUrls.hip.psaSubscriptionCreate")}"
   lazy val hipPsaSubscriptionDetailsUrl: String = s"$hipURL${runModeConfiguration.underlying.getString("serviceUrls.hip.psaSubscriptionDetails")}"
   lazy val hipPsaVariationDetailsUrl: String = s"$hipURL${runModeConfiguration.underlying.getString("serviceUrls.hip.psaVariationDetails")}"
-  
+  lazy val hipPsaMinimalDetailsUrl: String = s"$hipURL${runModeConfiguration.underlying.getString("serviceUrls.hip.psa.minimal.details")}"
+  lazy val hipRemovePsaUrl: String = s"$hipURL${runModeConfiguration.underlying.getString("serviceUrls.hip.remove.psa")}"
+  lazy val hipUpdateClientReferenceUrl: String = s"$hipURL${runModeConfiguration.underlying.getString("serviceUrls.hip.updateClientReference")}"
+  lazy val hipCreatePsaAssociationUrl: String = s"$hipURL${runModeConfiguration.underlying.getString("serviceUrls.hip.createPsaAssociation")}"
+
   lazy val schemeAdminRegistrationUrl: String = s"$baseURL${runModeConfiguration.underlying.getString("serviceUrls.scheme.administrator.register")}"
   lazy val registerWithoutIdOrganisationUrl: String = s"$baseURL${runModeConfiguration.underlying.getString("serviceUrls.register.without.id.organisation")}"
   lazy val registerWithoutIdIndividualUrl: String = s"$baseURL${runModeConfiguration.underlying.getString("serviceUrls.register.without.id.individual")}"

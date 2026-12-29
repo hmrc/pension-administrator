@@ -19,7 +19,7 @@ package controllers
 import base.{JsonFileReader, SpecBase}
 import connectors.HipConnector
 import models.PsaToBeRemovedFromScheme
-import models.admin.PsaRegHipMigrationToggle
+import models.admin.{Api1461HipMigrationToggle, PsaRegHipMigrationToggle}
 import org.apache.pekko.stream.Materializer
 import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito
@@ -67,6 +67,8 @@ class SchemeControllerSpec extends AsyncFlatSpec with JsonFileReader with Matche
       .thenReturn(Future.successful(Right(registerPsaResponseJson)))
     when(mockFeatureFlagService.get(PsaRegHipMigrationToggle))
       .thenReturn(Future.successful(FeatureFlag(PsaRegHipMigrationToggle, isEnabled = false)))
+    when(mockFeatureFlagService.get(Api1461HipMigrationToggle))
+      .thenReturn(Future.successful(FeatureFlag(Api1461HipMigrationToggle, isEnabled = false)))
     fakeDesConnector.setDeregisterPsaResponse(Future.successful(Right(deregisterPsaResponseJson)))
     fakeDesConnector.setPsaDetailsResponse(Future.successful(Right(Json.toJson(psaSubscription))))
     fakeDesConnector.setRemovePsaResponse(Future.successful(Right(removePsaResponseJson)))
@@ -410,7 +412,7 @@ class SchemeControllerSpec extends AsyncFlatSpec with JsonFileReader with Matche
 
   "updatePSASelf" should "return Ok when successful" in {
 
-    val result = controller.updatePsaSelf(fakeRequest.withJsonBody(psaVariationData))
+    val result = controller.updatePsaSelf()(fakeRequest.withJsonBody(psaVariationData))
 
     status(result).mustBe(OK)
   }
@@ -420,7 +422,7 @@ class SchemeControllerSpec extends AsyncFlatSpec with JsonFileReader with Matche
     when(mockSchemeService.updatePSA(any(), any())(using any(), any(), any()))
       .thenReturn(Future.successful(Left(new BadRequestException("INVALID_PSAID"))))
 
-    val result = controller.updatePsaSelf(fakeRequest.withJsonBody(psaVariationData))
+    val result = controller.updatePsaSelf()(fakeRequest.withJsonBody(psaVariationData))
 
     status(result).mustBe(BAD_REQUEST)
     contentAsString(result).mustBe("INVALID_PSAID")
@@ -430,7 +432,7 @@ class SchemeControllerSpec extends AsyncFlatSpec with JsonFileReader with Matche
     AuthUtils.authStub(mockAuthConnector)
 
     recoverToSucceededIf[BadRequestException] {
-      controller.updatePsaSelf(fakeRequest)
+      controller.updatePsaSelf()(fakeRequest)
     }
   }
 
@@ -442,7 +444,7 @@ class SchemeControllerSpec extends AsyncFlatSpec with JsonFileReader with Matche
     AuthUtils.authStub(mockAuthConnector)
 
     recoverToSucceededIf[UpstreamErrorResponse] {
-      controller.updatePsaSelf(fakeRequest.withJsonBody(psaVariationData))
+      controller.updatePsaSelf()(fakeRequest.withJsonBody(psaVariationData))
     }
   }
 

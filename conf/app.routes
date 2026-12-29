@@ -9,7 +9,7 @@ GET           /psa-subscription-details-self             controllers.SchemeContr
 POST          /register-psa                              controllers.SchemeController.registerPSA
 POST          /remove-psa/:srn                           controllers.SchemeController.removePsa(srn: SchemeReferenceNumber)
 DELETE        /deregister-psa-self                       controllers.SchemeController.deregisterPsaSelf
-POST          /psa-variation-self                        controllers.SchemeController.updatePsaSelf
+POST          /psa-variation-self                        controllers.SchemeController.updatePsaSelf()
 
 GET           /get-name                                  controllers.AssociationController.getName
 GET           /get-email                                 controllers.AssociationController.getEmail

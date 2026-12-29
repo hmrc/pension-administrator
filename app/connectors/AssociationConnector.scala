@@ -79,7 +79,7 @@ class AssociationConnectorImpl @Inject()(
     } andThen sendGetMinimalDetailsEvent(idType, idValue)(auditService.sendEvent) andThen logWarning("IF PSA minimal details")
   }
 
-  override def logWarning[A](endpoint: String): PartialFunction[Try[Either[Throwable, A]], Unit] = {
+  def logWarning[A](endpoint: String): PartialFunction[Try[Either[Throwable, A]], Unit] = {
     case Success(Left(e: HttpException))
       if !e.getMessage.contains("DELIMITED_PSPID") && !e.getMessage.contains("DELIMITED_PSAID") &&
         !e.getMessage.contains("PSAID_NOT_FOUND") && !e.getMessage.contains("PSPID_NOT_FOUND")=>

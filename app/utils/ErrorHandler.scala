@@ -60,11 +60,11 @@ trait ErrorHandler {
     Result(ResponseHeader(ex.responseCode), httpEntity)
   }
 
-  protected def logWarning[A](endpoint: String): PartialFunction[Try[Either[HttpException, A]], Unit] = {
+  protected def logWarning[A](endpoint: String, service: String = "DES"): PartialFunction[Try[Either[HttpException, A]], Unit] = {
     case Success(Left(e: HttpException)) =>
-      logger.warn(s"$endpoint received error response from DES", e)
+      logger.warn(s"$endpoint received error response from $service", e)
     case Failure(e) =>
-      logger.error(s"$endpoint received error response from DES", e)
+      logger.error(s"$endpoint received error response from $service", e)
   }
 }
 

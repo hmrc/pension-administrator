@@ -1,0 +1,2908 @@
+openapi: 3.0.1
+info:
+  title: Pension Online PSP/PSA
+  version: 0.3.0
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0
+  description:  |
+    This API specification describes the data structures and operations to support the Pension Online PSP/PSA.
+    
+    The following resources are offered by this API:
+
+    - **Create or Amend PSP Subscription**
+    
+       Allows the PODS digital service to create a new PSP subscription or amend an existing one in ETMP.
+      
+    - **Get PSP Subscription Details**
+    
+      Retrieves the complete PSP subscription details from ETMP using the PSP ID. 
+
+    - **PODs Update Client Reference**
+    
+      Allows the PODS digital service to update that client reference for a scheme identified by PSTR, linked to a specific PSA ID and/or PSP ID. 
+      
+    - **Get PSA or PSP Minimal Details**
+    
+      Allows a Pension Online Digital Service (PODS) application to retrieve the minimal identifying details — name, email address, and a small set of status flags — for either a Pension Scheme Administrator (PSA) or a Pension Scheme Practitioner (PSP), using that person or organisation's unique identifier. 
+
+    - **Create PSA or PSP Association**
+
+      Allows service to formally create an association between a pension scheme and either another PSA or a Pension Service Provider (PSP). 
+
+    
+
+      
+    **EPID Reference:**
+    
+    - EPID1864- HIP OAS: Pension Online PSP/PSA
+
+    ### Change Log
+    | Version | Date | Author | Description |
+    | :--- | :--- | :--- | :--- |
+    | 0.1.0 | 2026-07-28 | GitHub Copilot | OAS PSP/PSA OAS extracted from consolidated specification |
+    | 0.2.0 | 2026-09-16 | Hima V Pramod |  Updated the main summary of the OAS and descriptions of individual APIs. |
+    |||| Defined the 400 Bad Request response in line aligning with HIP standards for all the APIs.|
+    |||| Updated the descriptions for all the headers.|
+    |||| Included the EPID References.|
+    |||| Included examples for header and path parameters.|
+    |||| Updated 422 error codes and texts aligning with ETMP for all the APIs|
+    |||| Updated few schema misalignments and definitions to align with legacy specs.|
+    |0.3.0|2026-10-23|Hima V Pramod| Updated the regex for organisationOrPartnershipName in API1442|
+    |||| Include 001 in enums for error code in API1442|
+    |||| Included examples for 999 error in API1442|
+  x-integration-catalogue:
+    reviewed-date: 2026-07-23 00:00:00+00:00
+    short-description: pension online v0.1 consolidated onboarding contract generated
+      from source APIs.
+    status: BETA
+    api-type: SIMPLE
+    backends:
+    - ETMP
+    domain: TBD
+    sub-domain: TBD
+servers:
+- url: http://etmp-egress-gateway.egress.svc.cluster.local
+  description: Egress Gateway to ETMP TEST
+tags:
+- name: API#1658
+  description: Source operations from API#1658
+- name: API#1659
+  description: Source operations from API#1659
+- name: API#1857
+  description: Source operations from API#1857
+- name: API#1442
+  description: Source operations from API#1442
+- name: API#1445
+  description: Source operations from API#1445
+paths:
+  /RESTAdapter/pension-online/subscriptions/psp:
+    post:
+      summary: API#1658 Create or Amend PSP Subscription
+      description: "This API allows the PODS digital service to create a new PSP subscription or amend an existing one in ETMP.\n \nThe call is synchronous.\n \nFor the successful scenario the API returns a PSP ID and a form bundle number confirming the registration. \n \nFor the unsuccessful scenario, the API will return error messages.\n \nEPID Reference:\n \nEPID1865"
+      operationId: subscriptionCreateOrAmend
+      tags:
+      - API#1658
+      parameters:
+      - $ref: '#/components/parameters/correlationid'
+      - $ref: '#/components/parameters/X-Originating-System'
+      - $ref: '#/components/parameters/X-Receipt-Date'
+      - $ref: '#/components/parameters/X-Transmitting-System'
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/API1658_subscriptionCreateOrAmend_SuccessResponse'
+              example:
+                success:
+                  processingDate: '2001-12-17T09:30:47Z'
+                  formBundleNumber: '12345678912'
+                  pspid: '12345678'
+                  nino: AA123000A
+                  countryCode: AD
+        '400':
+          description: Bad Request
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                400 Error Example:
+                  value:
+                    error:
+                      code: '400'
+                      message: Invalid Request
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/API1658_UnprocessableEntityError'
+        '500':
+          description: Internal Server Error
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                500 Error Example:
+                  value:
+                    error:
+                      code: '500'
+                      message: string
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+      requestBody:
+        required: true
+        description: Request body
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/API1658_request'
+            example:
+              regime: PODP
+              sapNumber: '17948279'
+              subscriptionTypeAndPSPIDDetails:
+                subscriptionType: Creation
+                existingPSPID: 'Yes'
+                pspid: '17948279'
+              legalEntityAndCustomerID:
+                legalStatus: Individual
+                customerType: UK
+                idType: NINO
+                idNumber: AB277252B
+              individualDetails:
+                firstName: Anthony
+                lastName: Hood
+              correspondenceAddressDetails:
+                nonUKAddress: 'false'
+                addressLine1: 24 Trinity Street
+                addressLine2: Telford
+                addressLine3: Shropshire
+                countryCode: GB
+                postalCode: TF3 4ER
+              correspondenceContactDetails:
+                telephone: 0044-09876542312
+                mobileNumber: 0044-09876542312
+                fax: 0044-09876542312
+                email: abc@hmrc.gsi.gov.uk
+              declaration:
+                pspDeclarationBox1: false
+  /RESTAdapter/pension-online/subscriptions/{idType}/{idValue}:
+    get:
+      summary: API#1659 Get PSP Subscription Details
+      description: "This API retrieves the complete PSP subscription details from ETMP using the PSP ID. \n \nThe call is synchronous.\n \nFor the successful scenario the API retrieve their full subscription record to display. \n \nFor the unsuccessful scenario, the API will return error messages.\n \nEPID Reference:\n \nEPID1866"
+      operationId: getPSPSubscriptionDetails
+      tags:
+      - API#1659
+      parameters:
+      - $ref: '#/components/parameters/correlationid'
+      - $ref: '#/components/parameters/X-Originating-System'
+      - $ref: '#/components/parameters/X-Receipt-Date'
+      - $ref: '#/components/parameters/X-Transmitting-System'
+      - $ref: '#/components/parameters/API1659_idTypeParam'
+      - $ref: '#/components/parameters/API1659_idValueParam'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/API1659_getPSPSubscriptionDetails_SuccessResponse'
+              example:
+                success:
+                  formBundleNumber: '12345678912'
+                  sapNumber: '010004724300091100032400000000000560000292'
+                  subscriptionTypeAndPSPIDDetails:
+                    applicationDate: '2019-10-17T00:11:39Z'
+                    subscriptionType: Creation
+                    existingPSPID: 'Yes'
+                    pspid: '17948279'
+                  legalEntityAndCustomerID:
+                    legalStatus: Individual
+                    customerType: UK
+                    idType: NINO
+                    idNumber: AB277252B
+                  individualDetails:
+                    firstName: Anthony
+                    lastName: Hood
+                  correspondenceAddressDetails:
+                    nonUKAddress: 'false'
+                    addressLine1: 24 Trinity Street
+                    addressLine2: Telford
+                    addressLine3: Shropshire
+                    countryCode: GB
+                    postalCode: TF3 4ER
+                  correspondenceContactDetails:
+                    telephone: 0044-09876542312
+                    mobileNumber: 0044-09876542312
+                    fax: 0044-09876542312
+                    email: abc@hmrc.gsi.gov.uk
+                  declaration:
+                    pspDeclarationBox1: false
+        '400':
+          description: Bad Request
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                400 Error Example:
+                  value:
+                    error:
+                      code: '400'
+                      message: Invalid Request
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/API1659_UnprocessableEntityError'
+        '500':
+          description: Internal Server Error
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                500 Error Example:
+                  value:
+                    error:
+                      code: '500'
+                      message: string
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+  /RESTAdapter/pension-online/update-client-reference:
+    put:
+      summary: API#1857 PODs Update Client Reference
+      description: "This API allows the PODS digital service to update that client reference for a scheme identified by PSTR, linked to a specific PSA ID and/or PSP ID. \n \nThe call is synchronous.\n \nFor the successful scenario the API returns a status confirmation and processing date.  \n \nFor the unsuccessful scenario, the API will return error messages.\n \nEPID Reference:\n \nEPID1867"
+      operationId: updateClientReference
+      tags:
+      - API#1857
+      parameters:
+      - $ref: '#/components/parameters/correlationid'
+      - $ref: '#/components/parameters/X-Originating-System'
+      - $ref: '#/components/parameters/X-Receipt-Date'
+      - $ref: '#/components/parameters/X-Transmitting-System'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/API1857_updateClientReference_SuccessResponse'
+              example:
+                success:
+                  status: OK
+                  statusText: Hello there!
+                  processingDate: '2001-12-17T09:30:47Z'
+        '400':
+          description: Bad Request
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                400 Error Example:
+                  value:
+                    error:
+                      code: '400'
+                      message: Invalid Request
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/API1857_UnprocessableEntityError'
+        '500':
+          description: Internal Server Error
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                500 Error Example:
+                  value:
+                    error:
+                      code: '500'
+                      message: string
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+      requestBody:
+        required: true
+        description: Request body
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/API1857_request'
+            example:
+              identifierDetails:
+                pstr: 45554528AV
+                psaId: A3869826
+                pspId: '11542640'
+                clientReference: as1234aasda
+  /RESTAdapter/pension-online/psa-min-details/{regime}/{idType}/{idValue}:
+    get:
+      summary: API#1442 Get PSA or PSP Minimal Details
+      description: "This API retrieve the minimal identifying details  \n \nThe call is synchronous.\n \nFor the successful scenario the API returns the minimal identifying details — name, email address, and a small set of status flags — for either a Pension Scheme Administrator (PSA) or a Pension Scheme Practitioner (PSP), using that person or organisation's unique identifier.   \n \nFor the unsuccessful scenario, the API will return error messages.\n \nEPID Reference:\n \nEPID1868"
+      operationId: getPSAOrPSPDetails
+      tags:
+      - API#1442
+      parameters:
+      - $ref: '#/components/parameters/correlationid'
+      - $ref: '#/components/parameters/X-Originating-System'
+      - $ref: '#/components/parameters/X-Receipt-Date'
+      - $ref: '#/components/parameters/X-Transmitting-System'
+      - $ref: '#/components/parameters/API1442_regimeType'
+      - $ref: '#/components/parameters/API1442_idTypeParam'
+      - $ref: '#/components/parameters/API1442_idValueParam'
+      responses:
+        '200':
+          description: Successful Response
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/API1442_getPSAOrPSPDetails_SuccessResponse'
+              example:
+                success:
+                  processingDate: '2001-12-17T09:30:47Z'
+                  minimalDetails:
+                    organisationOrPartnershipName: abc private ltd
+                  email: abc@abcemail.com
+                  psaSuspensionFlag: true
+                  rlsFlag: true
+                  deceasedFlag: true
+        '400':
+          description: Bad Request
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                400 Error Example:
+                  value:
+                    error:
+                      code: '400'
+                      message: Invalid Request
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          $ref: '#/components/responses/API1442_UnprocessableEntityError'
+        '500':
+          description: Internal Server Error
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                500 Error Example:
+                  value:
+                    error:
+                      code: '500'
+                      message: string
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+  /RESTAdapter/pension-online/association/{pstr}:
+    post:
+      summary: API#1445 Create PSA or PSP Association
+      description: "This API allows create an association between a pension scheme and either another PSA or a Pension Service Provider (PSP).  \n \nThe call is synchronous.\n \nFor the successful scenario the API either a bundle number confirming success.  \n \nFor the unsuccessful scenario, the API will return error messages.\n \nEPID Reference:\n \nEPID1869"
+      operationId: createPSAOrPSPAssociation
+      tags:
+      - API#1445
+      parameters:
+      - $ref: '#/components/parameters/correlationid'
+      - $ref: '#/components/parameters/X-Originating-System'
+      - $ref: '#/components/parameters/X-Receipt-Date'
+      - $ref: '#/components/parameters/X-Transmitting-System'
+      - $ref: '#/components/parameters/API1445_pstrParam'
+      requestBody:
+        required: true
+        description: Request body
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/API1445_request'
+            example:
+              pspAssociationIDsDetails:
+                inviteeIDType: PSPID
+                inviteeIDNumber: '11234568'
+                inviterPSAID: A3456789
+                clientReference: '1223232'
+              pspDeclarationDetails:
+                box1: true
+                box2: true
+                box3: true
+      responses:
+        '201':
+          description: Successful Response
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/API1445_createPSAOrPSPAssociation_SuccessResponse'
+              example:
+                success:
+                  processingDate: '2001-12-17T09:30:47Z'
+                  formBundleNumber: '12345678912'
+        '400':
+          description: Bad Request
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                400 Error Example:
+                  value:
+                    error:
+                      code: '400'
+                      message: Invalid Request
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '422':
+          $ref: '#/components/responses/API1445_UnprocessableEntityError'
+        '500':
+          description: Internal Server Error
+          headers:
+            correlationid:
+              $ref: '#/components/headers/correlationid'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SystemErrorResponse'
+              examples:
+                500 Error Example:
+                  value:
+                    error:
+                      code: '500'
+                      message: string
+                      logID: D82EBAB67AC6D7565C0682CA91BDC577
+components:
+  parameters:
+    correlationid:
+      name: correlationid
+      in: header
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        maxLength: 36
+        pattern: ^[0-9a-fA-F]{8}[-][0-9a-fA-F]{4}[-][0-9a-fA-F]{4}[-][0-9a-fA-F]{4}[-][0-9a-fA-F]{12}$
+        example: d82ebab6-7ac6-d756-5c06-82ca91bdc577
+      description: "Unique alphanumeric number used for correlation purposes, generated by the originating system and conforming to 36-character UUID (formatted)."
+    X-Originating-System:
+      name: X-Originating-System
+      in: header
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        maxLength: 64
+        enum:
+        - MDTP
+      description: "System that is the originator of the message. Used to distinctly\
+        \ identifies the service.Eg:MDTP"
+    X-Receipt-Date:
+      name: X-Receipt-Date
+      in: header
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        format: date-time
+        maxLength: 40
+        example: '2026-07-23T20:46:18Z'
+      description: "The time the message was created by the system sending the message.\
+        \ The value should follow this date-time pattern, and be represented in the\
+        \ UTC time zone: yyyy-MM-ddTHH:mm:ssZ"
+    X-Transmitting-System:
+      name: X-Transmitting-System
+      in: header
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        maxLength: 64
+        enum:
+        - HIP
+      description: Intermediary system that performs the transmission of the message.
+    API1659_idTypeParam:
+      in: path
+      name: idType
+      description: Identification type.possible values are psp
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        pattern: ^psp$
+      example: psp
+    API1659_idValueParam:
+      in: path
+      name: idValue
+      description: idValue for the idType. PSP eg.  Example 12345678
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        pattern: ^[0-2]{1}[0-9]{7}$
+      example: 12345678
+    API1442_regimeType:
+      in: path
+      name: regime
+      description: regime poda or podp.
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        pattern: ^(poda|podp)$
+      example: poda
+    API1442_idTypeParam:
+      in: path
+      name: idType
+      description: Identification type
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        pattern: ^(psaid|pspid)$
+      example: psaid
+    API1442_idValueParam:
+      in: path
+      name: idValue
+      description: idValue for the idType. psaid example A1234567, pspid example 12345678
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        pattern: ^(A[0-9]{7}|[0-2]{1}[0-9]{7})$
+      example: A1234567
+    API1445_pstrParam:
+      in: path
+      name: pstr
+      description: Pension Scheme Tax Reference
+      required: true
+      allowEmptyValue: false
+      style: "simple"
+      schema:
+        type: string
+        pattern: ^[0-9]{8}[A-Z]{2}$
+      example: 12300000AA
+  headers:
+    correlationid:
+      description: "Unique alphanumeric number used for correlation purposes, generated by the originating system and conforming to 36-character UUID (formatted)."
+      schema:
+        type: string
+        maxLength: 36
+        pattern: ^[0-9a-fA-F]{8}[-][0-9a-fA-F]{4}[-][0-9a-fA-F]{4}[-][0-9a-fA-F]{4}[-][0-9a-fA-F]{12}$
+  schemas:
+    SystemErrorResponse:
+      type: object
+      required:
+      - error
+      properties:
+        error:
+          type: object
+          required:
+          - code
+          - message
+          - logID
+          properties:
+            code:
+              type: string
+              enum:
+              - '400'
+              - '500'
+            message:
+              type: string
+              description: Constraint details are sourced from backend artefacts.
+            logID:
+              type: string
+              description: Constraint details are sourced from backend artefacts.
+    API1658_ApplicationErrorResponse:
+      type: object
+      required:
+      - errors
+      properties:
+        errors:
+          type: object
+          required:
+          - processingDate
+          - code
+          - text
+          properties:
+            processingDate:
+              type: string
+              format: date-time
+            code:
+              type: string
+              description: 'Business validation error code (sourced from source artefacts):
+
+                * `003` - Request could not be processed
+
+                * `004` -Duplicate submission
+
+                * `130` - BP already has active PSPID
+
+                * `131` - Provided PSPID is already de-limited and hence not valid 
+
+                * `132` - PSPID provided does not exist 
+
+                * `135` - Change flag not allowed for Individual/Org details for a UK Customer
+
+                * `999` - Technical System Error 
+
+                '
+              enum:
+              - '003'
+              - '004'
+              - '130'
+              - '131'
+              - '132'
+              - '135'
+              - '999'
+            text:
+              type: string
+              minLength: 1
+              maxLength: 160
+              description: Business validation error text corresponding to the code.
+    API1857_ApplicationErrorResponse:
+      type: object
+      required:
+      - errors
+      properties:
+        errors:
+          type: object
+          required:
+          - processingDate
+          - code
+          - text
+          properties:
+            processingDate:
+              type: string
+              format: date-time
+            code:
+              type: string
+              description: 'Business validation error code (sourced from source artefacts):
+
+                * `003` - Request could not be processed
+
+                * `046` - Invalid PSAID
+
+                * `049` - PSTR not valid
+
+                * `132` - PSP ID provided doesn’t exist
+
+                * `134` - No PSP relationship is found
+
+                * `999` - Technical System Error
+
+                '
+              enum:
+              - '003'
+              - '046'
+              - '049'
+              - '132'
+              - '134'
+              - '999'
+            text:
+              type: string
+              minLength: 1
+              maxLength: 160
+              description: Business validation error text corresponding to the code.
+    API1658_request:
+      title: API#1658 Create or Amend PSP Subscription Request Schema
+      type: object
+      oneOf:
+      - description: 'Subscription Type as Creation with Legal status as Individual
+          and customerType as UK '
+        type: object
+        properties:
+          regime:
+            type: string
+            enum:
+            - PODP
+          sapNumber:
+            type: string
+            description: SAP Number- BP(10 char) + CA (12 char) + CO (20 char)For
+              PSP Subscription only BP number will be received which was created during
+              ROSM process
+            pattern: ^[0-9]{1,42}$
+          subscriptionTypeAndPSPIDDetails:
+            $ref: '#/components/schemas/API1658_subscriptionTypeAndPSPIDDetailsCreation'
+          legalEntityAndCustomerID:
+            description: Legal status -  Individual
+            type: object
+            properties:
+              legalStatus:
+                type: string
+                enum:
+                - Individual
+              customerType:
+                type: string
+                enum:
+                - UK
+              idType:
+                type: string
+                enum:
+                - NINO
+              idNumber:
+                type: string
+                description: nino
+                pattern: ^((?!(BG|GB|KN|NK|NT|TN|ZZ)|(D|F|I|Q|U|V)[A-Z]|[A-Z](D|F|I|O|Q|U|V))[A-Z]{2})[0-9]{6}[A-D]$
+            additionalProperties: false
+            required:
+            - legalStatus
+            - customerType
+            - idType
+            - idNumber
+          individualDetails:
+            $ref: '#/components/schemas/API1658_individualDetailsType'
+          correspondenceAddressDetails:
+            $ref: '#/components/schemas/API1658_correspondenceAddressDetailsType'
+          correspondenceContactDetails:
+            $ref: '#/components/schemas/API1658_contactDetailsType'
+          declaration:
+            $ref: '#/components/schemas/API1658_declarationType'
+        required:
+        - regime
+        - sapNumber
+        - subscriptionTypeAndPSPIDDetails
+        - legalEntityAndCustomerID
+        - individualDetails
+        - correspondenceAddressDetails
+        - correspondenceContactDetails
+        - declaration
+        additionalProperties: false
+      - description: 'Subscription Type Creation with Legal status as Individual and
+          customerType as NonUK '
+        type: object
+        properties:
+          regime:
+            type: string
+            enum:
+            - PODP
+          sapNumber:
+            type: string
+            description: SAP Number- BP(10 char) + CA (12 char) + CO (20 char)For
+              PSP Subscription only BP number will be received which was created during
+              ROSM process
+            pattern: ^[0-9]{1,42}$
+          subscriptionTypeAndPSPIDDetails:
+            $ref: '#/components/schemas/API1658_subscriptionTypeAndPSPIDDetailsCreation'
+          legalEntityAndCustomerID:
+            description: Legal status - Individual
+            type: object
+            properties:
+              legalStatus:
+                type: string
+                enum:
+                - Individual
+              customerType:
+                type: string
+                enum:
+                - NonUK
+            additionalProperties: false
+            required:
+            - legalStatus
+            - customerType
+          individualDetails:
+            $ref: '#/components/schemas/API1658_individualDetailsType'
+          correspondenceAddressDetails:
+            $ref: '#/components/schemas/API1658_correspondenceAddressDetailsType'
+          correspondenceContactDetails:
+            $ref: '#/components/schemas/API1658_contactDetailsType'
+          declaration:
+            $ref: '#/components/schemas/API1658_declarationType'
+        required:
+        - regime
+        - sapNumber
+        - subscriptionTypeAndPSPIDDetails
+        - legalEntityAndCustomerID
+        - individualDetails
+        - correspondenceAddressDetails
+        - correspondenceContactDetails
+        - declaration
+        additionalProperties: false
+      - description: 'Subscription Type Creation with Legal status as Partnership
+          or Company and customerType as UK '
+        type: object
+        properties:
+          regime:
+            type: string
+            enum:
+            - PODP
+          sapNumber:
+            type: string
+            description: SAP Number- BP(10 char) + CA (12 char) + CO (20 char)For
+              PSP Subscription only BP number will be received which was created during
+              ROSM process
+            pattern: ^[0-9]{1,42}$
+          subscriptionTypeAndPSPIDDetails:
+            $ref: '#/components/schemas/API1658_subscriptionTypeAndPSPIDDetailsCreation'
+          legalEntityAndCustomerID:
+            description: Legal status as Partnership or Company
+            type: object
+            properties:
+              legalStatus:
+                type: string
+                enum:
+                - Partnership
+                - Company
+              customerType:
+                type: string
+                enum:
+                - UK
+              idType:
+                type: string
+                enum:
+                - UTR
+              idNumber:
+                type: string
+                description: utr
+                pattern: ^[0-9]{10}$
+            additionalProperties: false
+            required:
+            - legalStatus
+            - customerType
+            - idType
+            - idNumber
+          orgOrPartnershipDetails:
+            $ref: '#/components/schemas/API1658_orgOrPartnershipDetails'
+          correspondenceAddressDetails:
+            $ref: '#/components/schemas/API1658_correspondenceAddressDetailsType'
+          correspondenceContactDetails:
+            $ref: '#/components/schemas/API1658_contactDetailsType'
+          declaration:
+            $ref: '#/components/schemas/API1658_declarationType'
+        required:
+        - regime
+        - sapNumber
+        - subscriptionTypeAndPSPIDDetails
+        - legalEntityAndCustomerID
+        - orgOrPartnershipDetails
+        - correspondenceAddressDetails
+        - correspondenceContactDetails
+        - declaration
+        additionalProperties: false
+      - description: 'Subscription Type as Creation with Legal status as Partnership
+          or Company and customerType as NonUK '
+        type: object
+        properties:
+          regime:
+            type: string
+            enum:
+            - PODP
+          sapNumber:
+            type: string
+            description: SAP Number- BP(10 char) + CA (12 char) + CO (20 char)For
+              PSP Subscription only BP number will be received which was created during
+              ROSM process
+            pattern: ^[0-9]{1,42}$
+          subscriptionTypeAndPSPIDDetails:
+            $ref: '#/components/schemas/API1658_subscriptionTypeAndPSPIDDetailsCreation'
+          legalEntityAndCustomerID:
+            description: Legal status as Partnership or Company
+            type: object
+            properties:
+              legalStatus:
+                type: string
+                enum:
+                - Partnership
+                - Company
+              customerType:
+                type: string
+                enum:
+                - NonUK
+            additionalProperties: false
+            required:
+            - legalStatus
+            - customerType
+          orgOrPartnershipDetails:
+            $ref: '#/components/schemas/API1658_orgOrPartnershipDetails'
+          correspondenceAddressDetails:
+            $ref: '#/components/schemas/API1658_correspondenceAddressDetailsType'
+          correspondenceContactDetails:
+            $ref: '#/components/schemas/API1658_contactDetailsType'
+          declaration:
+            $ref: '#/components/schemas/API1658_declarationType'
+        required:
+        - regime
+        - sapNumber
+        - subscriptionTypeAndPSPIDDetails
+        - legalEntityAndCustomerID
+        - orgOrPartnershipDetails
+        - correspondenceAddressDetails
+        - correspondenceContactDetails
+        - declaration
+        additionalProperties: false
+      - description: 'Subscription Type as Variation with Legal status as Individual
+          and customerType as UK '
+        type: object
+        properties:
+          regime:
+            type: string
+            enum:
+            - PODP
+          subscriptionTypeAndPSPIDDetails:
+            $ref: '#/components/schemas/API1658_subscriptionTypeAndPSPIDDetailsVariation'
+          legalEntityAndCustomerID:
+            description: Legal status - Individual
+            type: object
+            properties:
+              legalStatus:
+                type: string
+                enum:
+                - Individual
+              customerType:
+                type: string
+                enum:
+                - UK
+              idType:
+                type: string
+                enum:
+                - NINO
+              idNumber:
+                type: string
+                description: nino
+                pattern: ^((?!(BG|GB|KN|NK|NT|TN|ZZ)|(D|F|I|Q|U|V)[A-Z]|[A-Z](D|F|I|O|Q|U|V))[A-Z]{2})[0-9]{6}[A-D]$
+            additionalProperties: false
+            required:
+            - legalStatus
+            - customerType
+            - idType
+            - idNumber
+          individualDetails:
+            $ref: '#/components/schemas/API1658_individualDetailsType'
+          correspondenceAddressDetails:
+            $ref: '#/components/schemas/API1658_changeFlagCorresAddressDetailsType'
+          correspondenceContactDetails:
+            $ref: '#/components/schemas/API1658_contactDetailsType'
+          declaration:
+            $ref: '#/components/schemas/API1658_declarationType'
+        required:
+        - regime
+        - subscriptionTypeAndPSPIDDetails
+        - legalEntityAndCustomerID
+        - individualDetails
+        - correspondenceAddressDetails
+        - correspondenceContactDetails
+        - declaration
+        additionalProperties: false
+      - description: Subscription Type as Variation with Legal status as Individual
+          and customerType as NonUK
+        type: object
+        properties:
+          regime:
+            type: string
+            enum:
+            - PODP
+          subscriptionTypeAndPSPIDDetails:
+            $ref: '#/components/schemas/API1658_subscriptionTypeAndPSPIDDetailsVariation'
+          legalEntityAndCustomerID:
+            description: Legal status - Individual
+            type: object
+            properties:
+              legalStatus:
+                type: string
+                enum:
+                - Individual
+              customerType:
+                type: string
+                enum:
+                - NonUK
+            additionalProperties: false
+            required:
+            - legalStatus
+            - customerType
+          individualDetails:
+            $ref: '#/components/schemas/API1658_changeFlagIndividualDetailsType'
+          correspondenceAddressDetails:
+            $ref: '#/components/schemas/API1658_changeFlagCorresAddressDetailsType'
+          correspondenceContactDetails:
+            $ref: '#/components/schemas/API1658_contactDetailsType'
+          declaration:
+            $ref: '#/components/schemas/API1658_declarationType'
+        required:
+        - regime
+        - subscriptionTypeAndPSPIDDetails
+        - legalEntityAndCustomerID
+        - individualDetails
+        - correspondenceAddressDetails
+        - correspondenceContactDetails
+        - declaration
+        additionalProperties: false
+      - description: 'Subscription Type as Variation with Legal status as Partnership
+          or Company and customerType as UK '
+        type: object
+        properties:
+          regime:
+            type: string
+            enum:
+            - PODP
+          subscriptionTypeAndPSPIDDetails:
+            $ref: '#/components/schemas/API1658_subscriptionTypeAndPSPIDDetailsVariation'
+          legalEntityAndCustomerID:
+            description: Legal status - Partnership or Company
+            type: object
+            properties:
+              legalStatus:
+                type: string
+                enum:
+                - Partnership
+                - Company
+              customerType:
+                type: string
+                enum:
+                - UK
+              idType:
+                type: string
+                enum:
+                - UTR
+              idNumber:
+                type: string
+                description: utr
+                pattern: ^[0-9]{10}$
+            additionalProperties: false
+            required:
+            - legalStatus
+            - customerType
+            - idType
+            - idNumber
+          orgOrPartnershipDetails:
+            $ref: '#/components/schemas/API1658_orgOrPartnershipDetails'
+          correspondenceAddressDetails:
+            $ref: '#/components/schemas/API1658_changeFlagCorresAddressDetailsType'
+          correspondenceContactDetails:
+            $ref: '#/components/schemas/API1658_contactDetailsType'
+          declaration:
+            $ref: '#/components/schemas/API1658_declarationType'
+        required:
+        - regime
+        - subscriptionTypeAndPSPIDDetails
+        - legalEntityAndCustomerID
+        - orgOrPartnershipDetails
+        - correspondenceAddressDetails
+        - correspondenceContactDetails
+        - declaration
+        additionalProperties: false
+      - description: Subscription Type as Variation with Legal status as Partnership
+          or Company and customerType as NonUK
+        type: object
+        properties:
+          regime:
+            type: string
+            enum:
+            - PODP
+          subscriptionTypeAndPSPIDDetails:
+            $ref: '#/components/schemas/API1658_subscriptionTypeAndPSPIDDetailsVariation'
+          legalEntityAndCustomerID:
+            description: Legal status - Partnership or Company
+            type: object
+            properties:
+              legalStatus:
+                type: string
+                enum:
+                - Partnership
+                - Company
+              customerType:
+                type: string
+                enum:
+                - NonUK
+            additionalProperties: false
+            required:
+            - legalStatus
+            - customerType
+          orgOrPartnershipDetails:
+            $ref: '#/components/schemas/API1658_changeFlagOrgOrPartnershipDetails'
+          correspondenceAddressDetails:
+            $ref: '#/components/schemas/API1658_changeFlagCorresAddressDetailsType'
+          correspondenceContactDetails:
+            $ref: '#/components/schemas/API1658_contactDetailsType'
+          declaration:
+            $ref: '#/components/schemas/API1658_declarationType'
+        required:
+        - regime
+        - subscriptionTypeAndPSPIDDetails
+        - legalEntityAndCustomerID
+        - orgOrPartnershipDetails
+        - correspondenceAddressDetails
+        - correspondenceContactDetails
+        - declaration
+        additionalProperties: false
+    API1658_subscriptionTypeAndPSPIDDetailsCreation:
+      oneOf:
+      - description: Subscription Type - Creation
+        type: object
+        properties:
+          subscriptionType:
+            type: string
+            enum:
+            - Creation
+          existingPSPID:
+            type: string
+            enum:
+            - 'Yes'
+          pspid:
+            type: string
+            description: PSP ID
+            pattern: ^[0|1|2]{1}[0-9]{7}$
+        additionalProperties: false
+        required:
+        - subscriptionType
+        - existingPSPID
+        - pspid
+      - description: Subscription Type - Creation
+        type: object
+        properties:
+          subscriptionType:
+            type: string
+            enum:
+            - Creation
+          existingPSPID:
+            type: string
+            enum:
+            - 'No'
+        additionalProperties: false
+        required:
+        - subscriptionType
+        - existingPSPID
+    API1658_subscriptionTypeAndPSPIDDetailsVariation:
+      description: Subscription Type - Variation
+      type: object
+      properties:
+        subscriptionType:
+          type: string
+          enum:
+          - Variation
+        pspid:
+          type: string
+          description: PSP ID
+          pattern: ^[0|1|2]{1}[0-9]{7}$
+      additionalProperties: false
+      required:
+      - subscriptionType
+      - pspid
+    API1658_organisationNameType:
+      type: string
+      pattern: ^[a-zA-Z0-9À-ÿ !#$%&'‘’"“”«»()*+,./:;=?@\[\]|~£€¥\u005C—–‐_^`-]{1,160}$
+    API1658_addressLineType:
+      type: string
+      description: Address Line , — for — (EM DASH), – for – (EN DASH), ‐ for -(HYPHEN),
+        - for -(HYPHEN_MINUS)
+      pattern: ^[A-Za-z0-9 &!''‘’"“”(),./—–‐-]{1,35}$
+    API1445_addressLineType:
+      type: string
+      minLength: 1
+      maxLength: 35
+      pattern: '^[A-Za-z0-9 &!''‘’"“”(),./—–‐-]{1,35}$'
+    API1658_titleType:
+      type: string
+      enum:
+      - Mr
+      - Mrs
+      - Miss
+      - Ms
+      - Dr
+      - Sir
+      - Professor
+      - Lord
+    API1658_nameType:
+      type: string
+      pattern: ^[a-zA-Z &`\\'\.^-]{1,35}$
+    API442_nameType:
+      type: string
+      pattern: '^[a-zA-Z\u00C0-\u00FF ''‘’\u2014\u2013\u2010\u002d]{1,35}$'
+      description: >-
+        nameType , \u00C0 for À, \u00FF for ÿ, \u2014 for — (EM DASH), \u2013 for – (EN DASH), \u2010 for -(HYPHEN), \u002d for -(HYPHEN_MINUS)
+    API1658_changeFlagIndividualDetailsType:
+      type: object
+      properties:
+        changeFlag:
+          description: true for Changes updated, false for No changes made
+          type: boolean
+        title:
+          $ref: '#/components/schemas/API1658_titleType'
+        firstName:
+          $ref: '#/components/schemas/API1658_nameType'
+        middleName:
+          $ref: '#/components/schemas/API1658_nameType'
+        lastName:
+          $ref: '#/components/schemas/API1658_nameType'
+      required:
+      - changeFlag
+      - firstName
+      - lastName
+      additionalProperties: false
+    API1658_individualDetailsType:
+      type: object
+      properties:
+        title:
+          $ref: '#/components/schemas/API1658_titleType'
+        firstName:
+          $ref: '#/components/schemas/API1658_nameType'
+        middleName:
+          $ref: '#/components/schemas/API1658_nameType'
+        lastName:
+          $ref: '#/components/schemas/API1658_nameType'
+      required:
+      - firstName
+      - lastName
+      additionalProperties: false
+    API1658_orgOrPartnershipDetails:
+      type: object
+      properties:
+        organisationName:
+          $ref: '#/components/schemas/API1658_organisationNameType'
+      additionalProperties: false
+      required:
+      - organisationName
+    API1658_changeFlagOrgOrPartnershipDetails:
+      type: object
+      properties:
+        changeFlag:
+          description: true for Changes updated, false for No changes made
+          type: boolean
+        organisationName:
+          $ref: '#/components/schemas/API1658_organisationNameType'
+      additionalProperties: false
+      required:
+      - changeFlag
+      - organisationName
+    API1658_declarationType:
+      type: object
+      properties:
+        pspDeclarationBox1:
+          type: boolean
+      required:
+      - pspDeclarationBox1
+      additionalProperties: false
+    API1658_correspondenceAddressDetailsType:
+      oneOf:
+      - type: object
+        properties:
+          nonUKAddress:
+            type: string
+            enum:
+            - 'false'
+          addressLine1:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine2:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine3:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine4:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          countryCode:
+            type: string
+            enum:
+            - GB
+          postalCode:
+            type: string
+            pattern: ^[A-Z]{1,2}[0-9][0-9A-Z]?\s?[0-9][A-Z]{2}$|BFPO\s?[0-9]{1,3}$
+        required:
+        - nonUKAddress
+        - addressLine1
+        - addressLine2
+        - countryCode
+        - postalCode
+        additionalProperties: false
+      - type: object
+        properties:
+          nonUKAddress:
+            type: string
+            enum:
+            - 'true'
+          addressLine1:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine2:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine3:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine4:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          countryCode:
+            $ref: '#/components/schemas/API1658_countryCodes'
+          postalCode:
+            type: string
+            minLength: 1
+            maxLength: 10
+        required:
+        - nonUKAddress
+        - addressLine1
+        - addressLine2
+        - countryCode
+        additionalProperties: false
+    API1658_changeFlagCorresAddressDetailsType:
+      oneOf:
+      - type: object
+        properties:
+          changeFlag:
+            description: true for Changes updated, false for No changes made
+            type: boolean
+          nonUKAddress:
+            type: string
+            enum:
+            - 'false'
+          addressLine1:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine2:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine3:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine4:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          countryCode:
+            type: string
+            enum:
+            - GB
+          postalCode:
+            type: string
+            pattern: ^[A-Z]{1,2}[0-9][0-9A-Z]?\s?[0-9][A-Z]{2}$|BFPO\s?[0-9]{1,3}$
+        required:
+        - changeFlag
+        - nonUKAddress
+        - addressLine1
+        - addressLine2
+        - countryCode
+        - postalCode
+        additionalProperties: false
+      - type: object
+        properties:
+          changeFlag:
+            description: true for Changes updated, false for No changes made
+            type: boolean
+          nonUKAddress:
+            type: string
+            enum:
+            - 'true'
+          addressLine1:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine2:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine3:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          addressLine4:
+            $ref: '#/components/schemas/API1658_addressLineType'
+          countryCode:
+            $ref: '#/components/schemas/API1658_countryCodes'
+          postalCode:
+            type: string
+            minLength: 1
+            maxLength: 10
+        required:
+        - changeFlag
+        - nonUKAddress
+        - addressLine1
+        - addressLine2
+        - countryCode
+        additionalProperties: false
+    API1658_contactDetailsType:
+      type: object
+      properties:
+        telephone:
+          $ref: '#/components/schemas/API1658_phoneNumberType'
+        mobileNumber:
+          $ref: '#/components/schemas/API1658_phoneNumberType'
+        fax:
+          $ref: '#/components/schemas/API1658_phoneNumberType'
+        email:
+          type: string
+          minLength: 3
+          maxLength: 132
+          format: email
+      additionalProperties: false
+      required:
+      - telephone
+      - email
+    API1658_phoneNumberType:
+      type: string
+      minLength: 1
+      maxLength: 24
+      pattern: ^[0-9 )/(*#+-]+$
+    API1658_successResponse:
+      title: API#1658 Create or Amend PSP Subscription Success Response Schema
+      type: object
+      additionalProperties: false
+      required:
+      - processingDate
+      properties:
+        processingDate:
+          type: string
+          description: The date the message was processed (Constraint details are
+            sourced from backend artefacts.)
+          format: date-time
+        formBundleNumber:
+          type: string
+          minLength: 1
+          maxLength: 255
+        pspid:
+          type: string
+          description: PSP ID
+          pattern: ^[0|1|2]{1}[0-9]{7}$
+        nino:
+          type: string
+          description: nino
+          pattern: ^((?!(BG|GB|KN|NK|NT|TN|ZZ)|(D|F|I|Q|U|V)[A-Z]|[A-Z](D|F|I|O|Q|U|V))[A-Z]{2})[0-9]{6}[A-D]$
+        utr:
+          type: string
+          description: utr
+          pattern: ^[0-9]{10}$
+        postalCode:
+          type: string
+          minLength: 1
+          maxLength: 10
+        countryCode:
+          $ref: '#/components/schemas/API1658_countryCodes'
+    API1658_countryCodes:
+      description: Country code iso 3166-1 alpha-2
+      type: string
+      enum:
+      - AD
+      - AE
+      - AF
+      - AG
+      - AI
+      - AL
+      - AM
+      - AN
+      - AO
+      - AQ
+      - AR
+      - AS
+      - AT
+      - AU
+      - AW
+      - AX
+      - AZ
+      - BA
+      - BB
+      - BD
+      - BE
+      - BF
+      - BG
+      - BH
+      - BI
+      - BJ
+      - BL
+      - BM
+      - BN
+      - BO
+      - BQ
+      - BR
+      - BS
+      - BT
+      - BV
+      - BW
+      - BY
+      - BZ
+      - CA
+      - CC
+      - CD
+      - CF
+      - CG
+      - CH
+      - CI
+      - CK
+      - CL
+      - CM
+      - CN
+      - CO
+      - CR
+      - CS
+      - CU
+      - CV
+      - CW
+      - CX
+      - CY
+      - CZ
+      - DE
+      - DJ
+      - DK
+      - DM
+      - DO
+      - DZ
+      - EC
+      - EE
+      - EG
+      - EH
+      - ER
+      - ES
+      - ET
+      - EU
+      - FC
+      - FI
+      - FJ
+      - FK
+      - FM
+      - FO
+      - FR
+      - GA
+      - GD
+      - GE
+      - GF
+      - GG
+      - GH
+      - GI
+      - GL
+      - GM
+      - GN
+      - GP
+      - GQ
+      - GR
+      - GS
+      - GT
+      - GU
+      - GW
+      - GY
+      - HK
+      - HM
+      - HN
+      - HR
+      - HT
+      - HU
+      - ID
+      - IE
+      - IL
+      - IM
+      - IN
+      - IO
+      - IQ
+      - IR
+      - IS
+      - IT
+      - JE
+      - JM
+      - JO
+      - JP
+      - KE
+      - KG
+      - KH
+      - KI
+      - KM
+      - KN
+      - KP
+      - KR
+      - KW
+      - KY
+      - KZ
+      - LA
+      - LB
+      - LC
+      - LI
+      - LK
+      - LR
+      - LS
+      - LT
+      - LU
+      - LV
+      - LY
+      - MA
+      - MC
+      - MD
+      - ME
+      - MF
+      - MG
+      - MH
+      - MK
+      - ML
+      - MM
+      - MN
+      - MO
+      - MP
+      - MQ
+      - MR
+      - MS
+      - MT
+      - MU
+      - MV
+      - MW
+      - MX
+      - MY
+      - MZ
+      - NA
+      - NC
+      - NE
+      - NF
+      - NG
+      - NI
+      - NL
+      - 'NO'
+      - NP
+      - NR
+      - NT
+      - NU
+      - NZ
+      - OM
+      - OR
+      - PA
+      - PE
+      - PF
+      - PG
+      - PH
+      - PK
+      - PL
+      - PM
+      - PN
+      - PR
+      - PS
+      - PT
+      - PW
+      - PY
+      - QA
+      - RE
+      - RO
+      - RS
+      - RU
+      - RW
+      - SA
+      - SB
+      - SC
+      - SD
+      - SE
+      - SG
+      - SH
+      - SI
+      - SJ
+      - SK
+      - SL
+      - SM
+      - SN
+      - SO
+      - SR
+      - SS
+      - ST
+      - SV
+      - SX
+      - SY
+      - SZ
+      - TC
+      - TD
+      - TF
+      - TG
+      - TH
+      - TJ
+      - TK
+      - TL
+      - TM
+      - TN
+      - TO
+      - TP
+      - TR
+      - TT
+      - TV
+      - TW
+      - TZ
+      - UA
+      - UG
+      - UM
+      - UN
+      - US
+      - UY
+      - UZ
+      - VA
+      - VC
+      - VE
+      - VG
+      - VI
+      - VN
+      - VU
+      - WF
+      - WS
+      - YE
+      - YT
+      - ZA
+      - ZM
+      - ZW
+      - ZZ
+    API1658_subscriptionCreateOrAmend_SuccessResponse:
+      type: object
+      required:
+      - success
+      properties:
+        success:
+          $ref: '#/components/schemas/API1658_successResponse'
+    API1659_successResponse:
+      title: API#1659 Get PSP Subscription Details Success Response Schema
+      type: object
+      properties:
+        formBundleNumber:
+          type: string
+          minLength: 1
+          maxLength: 255
+        sapNumber:
+          type: string
+          minLength: 1
+          maxLength: 255
+        subscriptionTypeAndPSPIDDetails:
+          type: object
+          properties:
+            applicationDate:
+              type: string
+              format: date-time
+              description: Constraint details are sourced from backend artefacts.
+            subscriptionType:
+              type: string
+              enum:
+              - Creation
+              - Variation
+            existingPSPID:
+              type: string
+              enum:
+              - 'Yes'
+              - 'No'
+            pspid:
+              type: string
+              description: PSP ID
+              pattern: ^[0|1|2]{1}[0-9]{7}$
+          additionalProperties: false
+          required:
+          - applicationDate
+          - subscriptionType
+          - pspid
+        legalEntityAndCustomerID:
+          type: object
+          properties:
+            legalStatus:
+              type: string
+              enum:
+              - Individual
+              - Partnership
+              - Company
+            customerType:
+              type: string
+              enum:
+              - UK
+              - NonUK
+            idType:
+              type: string
+              enum:
+              - NINO
+              - UTR
+            idNumber:
+              type: string
+              pattern: ^[A-Z0-9]{9,10}$
+          additionalProperties: false
+          required:
+          - legalStatus
+          - customerType
+        orgOrPartnershipDetails:
+          $ref: '#/components/schemas/API1659_orgOrPartnershipDetails'
+        individualDetails:
+          $ref: '#/components/schemas/API1659_individualDetailsType'
+        correspondenceAddressDetails:
+          $ref: '#/components/schemas/API1659_correspondenceAddressDetailsType'
+        correspondenceContactDetails:
+          $ref: '#/components/schemas/API1659_contactDetailsType'
+        declaration:
+          $ref: '#/components/schemas/API1659_declarationType'
+      required:
+      - subscriptionTypeAndPSPIDDetails
+      - legalEntityAndCustomerID
+      - correspondenceAddressDetails
+      - correspondenceContactDetails
+      - declaration
+      additionalProperties: false
+    API1659_organisationNameType:
+      type: string
+      pattern: ^[a-zA-Z0-9À-ÿ !#$%&'‘’"“”«»()*+,./:;=?@\[\]|~£€¥\u005C—–‐_^`-]{1,160}$
+    API1659_nameType:
+      type: string
+      pattern: ^[a-zA-Z &`\\'\.^-]{1,35}$
+    API1659_individualDetailsType:
+      type: object
+      properties:
+        title:
+          type: string
+          enum:
+          - Mr
+          - Mrs
+          - Miss
+          - Ms
+          - Dr
+          - Sir
+          - Professor
+          - Lord
+        firstName:
+          $ref: '#/components/schemas/API1659_nameType'
+        middleName:
+          $ref: '#/components/schemas/API1659_nameType'
+        lastName:
+          $ref: '#/components/schemas/API1659_nameType'
+      required:
+      - firstName
+      - lastName
+      additionalProperties: false
+    API1659_orgOrPartnershipDetails:
+      type: object
+      properties:
+        organisationName:
+          $ref: '#/components/schemas/API1659_organisationNameType'
+      additionalProperties: false
+      required:
+      - organisationName
+    API1659_declarationType:
+      type: object
+      properties:
+        pspDeclarationBox1:
+          type: boolean
+      required:
+      - pspDeclarationBox1
+      additionalProperties: false
+    API1659_correspondenceAddressDetailsType:
+      oneOf:
+      - type: object
+        properties:
+          nonUKAddress:
+            type: string
+            enum:
+            - 'false'
+          addressLine1:
+            $ref: '#/components/schemas/API1659_addressLineType'
+          addressLine2:
+            $ref: '#/components/schemas/API1659_addressLineType'
+          addressLine3:
+            $ref: '#/components/schemas/API1659_addressLineType'
+          addressLine4:
+            $ref: '#/components/schemas/API1659_addressLineType'
+          countryCode:
+            type: string
+            enum:
+            - GB
+          postalCode:
+            type: string
+            pattern: ^[A-Z]{1,2}[0-9][0-9A-Z]?\s?[0-9][A-Z]{2}$|BFPO\s?[0-9]{1,3}$
+        required:
+        - nonUKAddress
+        - addressLine1
+        - addressLine2
+        - countryCode
+        - postalCode
+        additionalProperties: false
+      - type: object
+        properties:
+          nonUKAddress:
+            type: string
+            enum:
+            - 'true'
+          addressLine1:
+            $ref: '#/components/schemas/API1659_addressLineType'
+          addressLine2:
+            $ref: '#/components/schemas/API1659_addressLineType'
+          addressLine3:
+            $ref: '#/components/schemas/API1659_addressLineType'
+          addressLine4:
+            $ref: '#/components/schemas/API1659_addressLineType'
+          countryCode:
+            $ref: '#/components/schemas/API1659_countryCodes'
+          postalCode:
+            type: string
+            minLength: 1
+            maxLength: 10
+        required:
+        - nonUKAddress
+        - addressLine1
+        - addressLine2
+        - countryCode
+        additionalProperties: false
+    API1659_addressLineType:
+      type: string
+      description: Address Line , — for — (EM DASH), – for – (EN DASH), ‐ for -(HYPHEN),
+        - for -(HYPHEN_MINUS)
+      pattern: ^[A-Za-z0-9 &!''‘’"“”(),./—–‐-]{1,35}$
+    API1659_phoneNumberType:
+      type: string
+      minLength: 1
+      maxLength: 24
+      pattern: ^[0-9 )/(*#+-]+$
+    API1659_contactDetailsType:
+      type: object
+      properties:
+        telephone:
+          $ref: '#/components/schemas/API1659_phoneNumberType'
+        mobileNumber:
+          $ref: '#/components/schemas/API1659_phoneNumberType'
+        fax:
+          $ref: '#/components/schemas/API1659_phoneNumberType'
+        email:
+          type: string
+          minLength: 3
+          maxLength: 132
+          format: email
+      additionalProperties: false
+      required:
+      - telephone
+      - email
+    API1659_countryCodes:
+      description: Country code iso 3166-1 alpha-2
+      type: string
+      enum:
+      - AD
+      - AE
+      - AF
+      - AG
+      - AI
+      - AL
+      - AM
+      - AN
+      - AO
+      - AQ
+      - AR
+      - AS
+      - AT
+      - AU
+      - AW
+      - AX
+      - AZ
+      - BA
+      - BB
+      - BD
+      - BE
+      - BF
+      - BG
+      - BH
+      - BI
+      - BJ
+      - BL
+      - BM
+      - BN
+      - BO
+      - BQ
+      - BR
+      - BS
+      - BT
+      - BV
+      - BW
+      - BY
+      - BZ
+      - CA
+      - CC
+      - CD
+      - CF
+      - CG
+      - CH
+      - CI
+      - CK
+      - CL
+      - CM
+      - CN
+      - CO
+      - CR
+      - CS
+      - CU
+      - CV
+      - CW
+      - CX
+      - CY
+      - CZ
+      - DE
+      - DJ
+      - DK
+      - DM
+      - DO
+      - DZ
+      - EC
+      - EE
+      - EG
+      - EH
+      - ER
+      - ES
+      - ET
+      - EU
+      - FC
+      - FI
+      - FJ
+      - FK
+      - FM
+      - FO
+      - FR
+      - GA
+      - GD
+      - GE
+      - GF
+      - GG
+      - GH
+      - GI
+      - GL
+      - GM
+      - GN
+      - GP
+      - GQ
+      - GR
+      - GS
+      - GT
+      - GU
+      - GW
+      - GY
+      - HK
+      - HM
+      - HN
+      - HR
+      - HT
+      - HU
+      - ID
+      - IE
+      - IL
+      - IM
+      - IN
+      - IO
+      - IQ
+      - IR
+      - IS
+      - IT
+      - JE
+      - JM
+      - JO
+      - JP
+      - KE
+      - KG
+      - KH
+      - KI
+      - KM
+      - KN
+      - KP
+      - KR
+      - KW
+      - KY
+      - KZ
+      - LA
+      - LB
+      - LC
+      - LI
+      - LK
+      - LR
+      - LS
+      - LT
+      - LU
+      - LV
+      - LY
+      - MA
+      - MC
+      - MD
+      - ME
+      - MF
+      - MG
+      - MH
+      - MK
+      - ML
+      - MM
+      - MN
+      - MO
+      - MP
+      - MQ
+      - MR
+      - MS
+      - MT
+      - MU
+      - MV
+      - MW
+      - MX
+      - MY
+      - MZ
+      - NA
+      - NC
+      - NE
+      - NF
+      - NG
+      - NI
+      - NL
+      - 'NO'
+      - NP
+      - NR
+      - NT
+      - NU
+      - NZ
+      - OM
+      - OR
+      - PA
+      - PE
+      - PF
+      - PG
+      - PH
+      - PK
+      - PL
+      - PM
+      - PN
+      - PR
+      - PS
+      - PT
+      - PW
+      - PY
+      - QA
+      - RE
+      - RO
+      - RS
+      - RU
+      - RW
+      - SA
+      - SB
+      - SC
+      - SD
+      - SE
+      - SG
+      - SH
+      - SI
+      - SJ
+      - SK
+      - SL
+      - SM
+      - SN
+      - SO
+      - SR
+      - SS
+      - ST
+      - SV
+      - SX
+      - SY
+      - SZ
+      - TC
+      - TD
+      - TF
+      - TG
+      - TH
+      - TJ
+      - TK
+      - TL
+      - TM
+      - TN
+      - TO
+      - TP
+      - TR
+      - TT
+      - TV
+      - TW
+      - TZ
+      - UA
+      - UG
+      - UM
+      - UN
+      - US
+      - UY
+      - UZ
+      - VA
+      - VC
+      - VE
+      - VG
+      - VI
+      - VN
+      - VU
+      - WF
+      - WS
+      - YE
+      - YT
+      - ZA
+      - ZM
+      - ZW
+      - ZZ
+    API1659_getPSPSubscriptionDetails_SuccessResponse:
+      type: object
+      required:
+      - success
+      properties:
+        success:
+          $ref: '#/components/schemas/API1659_successResponse'
+    API1857_request:
+      title: API#1857 PODs Update Client Reference Request Schema
+      type: object
+      properties:
+        identifierDetails:
+          type: object
+          required:
+          - pstr
+          - psaId
+          - pspId
+          properties:
+            pstr:
+              type: string
+              pattern: ^[0-9]{8}[A-Z]{2}$
+            psaId:
+              type: string
+              pattern: ^A[0-9]{7}$
+            pspId:
+              type: string
+              pattern: ^[0-2]{1}[0-9]{7}$
+            clientReference:
+              type: string
+              description: Client Reference
+              pattern: ^[a-zA-Z0-9À-ÿ !#$%&'‘’"“”«»()*+,./:;=?@\[\]|~£€¥\u005C—–‐_^`-]{1,11}$
+          additionalProperties: false
+      additionalProperties: false
+    API1857_successResponse:
+      title: API#1857 PODs Update Client Reference Response Schema
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - statusText
+      - processingDate
+      properties:
+        status:
+          type: string
+          enum:
+          - OK
+        statusText:
+          type: string
+          pattern: ^[a-zA-Z0-9À-ÿ !#$%&'‘’"“”«»()*+,./:;=?@\[\]|~£€¥\u005C—–‐_^`-]{1,100}$
+        processingDate:
+          type: string
+          description: The date the message was processed (Constraint details are
+            sourced from backend artefacts.)
+          format: date-time
+    API1857_updateClientReference_SuccessResponse:
+      type: object
+      required:
+      - success
+      properties:
+        success:
+          $ref: '#/components/schemas/API1857_successResponse'
+    API1659_ApplicationErrorResponse:
+      type: object
+      required:
+      - errors
+      properties:
+        errors:
+          type: object
+          required:
+          - processingDate
+          - code
+          - text
+          properties:
+            processingDate:
+              type: string
+              format: date-time
+            code:
+              type: string
+              description: 'Business validation error code (sourced from source artefacts):
+
+                * `003` - Request could not be processed
+
+                * `131` - Provided PSPID is already de-limited and hence not valid
+
+                * `132` - PSP ID provided does not exist
+
+                * `999` - Technical System Error
+
+                '
+              enum:
+              - '003'
+              - '131'
+              - '132'
+              - '999'
+            text:
+              type: string
+              minLength: 1
+              maxLength: 100
+    API1442_minimalDetailsObject:
+      description: An object containing the PSA or PSP minimal details.
+      type: object
+      properties:
+        organisationOrPartnershipName:
+          type: string
+          pattern:  >-
+                ^[a-zA-Z0-9\u00C0-\u00FF !#$%&'‘’\"“”«»()*+,./:;=?@\\[\\]£€¥\\u005C\u2014\u2013\u2010\u002d]{1,160}$
+        individualDetails:
+          $ref: '#/components/schemas/API1442_individualDetailsType' 
+    API1442_individualDetailsType:
+      description: Individual details
+      type: object
+      properties:
+        firstName:
+          $ref: '#/components/schemas/API442_nameType'
+        middleName:
+          $ref: '#/components/schemas/API442_nameType'
+        lastName:
+          $ref: '#/components/schemas/API442_nameType'
+      additionalProperties: false
+      required:
+      - firstName
+      - lastName
+    API1442_successResponse:
+      title: API#1442 Get PSA or PSP Minimal Details Success Response Schema
+      type: object
+      additionalProperties: false
+      properties:
+        processingDate:
+          type: string
+          format: date-time
+        minimalDetails:
+          $ref: '#/components/schemas/API1442_minimalDetailsObject'
+        email:
+          type: string
+          minLength: 3
+          maxLength: 132
+          format: email
+        psaSuspensionFlag:
+          type: boolean
+          description: true = PSA suspended, false = PSA not suspended
+        rlsFlag:
+          type: boolean
+        deceasedFlag:
+          type: boolean
+      required:
+      - processingDate
+      - minimalDetails
+      - email
+      - rlsFlag
+      - deceasedFlag
+    API1442_getPSAOrPSPDetails_SuccessResponse:
+      type: object
+      required:
+      - success
+      properties:
+        success:
+          $ref: '#/components/schemas/API1442_successResponse'
+    API1442_ApplicationErrorResponse:
+      type: object
+      required:
+      - errors
+      properties:
+        errors:
+          type: object
+          required:
+          - processingDate
+          - code
+          - text
+          properties:
+            processingDate:
+              type: string
+              format: date-time
+            code:
+              type: string
+              description: 'Business validation error code (sourced from source artefacts):
+
+                * `001` - REGIME missing or invalid 
+
+                * `003` - Request could not be processed
+
+                * `046` - Invalid PSAID
+
+                * `060` - PSAID already de-limited and hence not valid
+
+                * `131` - Provided PSPID is already de-limited and hence not valid 
+
+                * `132` - PSPID provided does not exist
+
+                * `999` - Technical System Error 
+
+                '
+              enum:
+              - '001'
+              - '003'
+              - '046'
+              - '060'
+              - '131'
+              - '132'
+              - '999'
+            text:
+              type: string
+              minLength: 1
+              maxLength: 100
+    API1445_request:
+      title: API#1445 Create PSA or PSP Association Request Schema
+      type: object
+      oneOf:
+      - type: object
+        properties:
+          psaAssociationIDsDetails:
+            type: object
+            properties:
+              inviteeIDType:
+                type: string
+                enum:
+                - PSAID
+              inviteeIDNumber:
+                type: string
+                pattern: ^A[0-9]{7}$
+              inviterPSAID:
+                type: string
+                pattern: ^A[0-9]{7}$
+            required:
+            - inviteeIDType
+            - inviteeIDNumber
+            - inviterPSAID
+            additionalProperties: false
+          psaDeclarationDetails:
+            $ref: '#/components/schemas/API1445_psaDeclarationDetailsType'
+        required:
+        - psaAssociationIDsDetails
+        - psaDeclarationDetails
+        additionalProperties: false
+      - type: object
+        properties:
+          pspAssociationIDsDetails:
+            type: object
+            properties:
+              inviteeIDType:
+                type: string
+                enum:
+                - PSPID
+              inviteeIDNumber:
+                type: string
+                pattern: ^[0|1|2]{1}[0-9]{7}$
+              inviterPSAID:
+                type: string
+                pattern: ^A[0-9]{7}$
+              clientReference:
+                type: string
+                minLength: 1
+                maxLength: 11
+            required:
+            - inviteeIDType
+            - inviteeIDNumber
+            - inviterPSAID
+            additionalProperties: false
+          pspDeclarationDetails:
+            $ref: '#/components/schemas/API1445_pspDeclarationDetailsType'
+        required:
+        - pspAssociationIDsDetails
+        - pspDeclarationDetails
+        additionalProperties: false
+    API1445_psaDeclarationDetailsType:
+      oneOf:
+      - type: object
+        properties:
+          box1:
+            type: boolean
+          box2:
+            type: boolean
+          box3:
+            type: boolean
+          box4:
+            type: boolean
+          box6:
+            type: boolean
+            enum:
+            - true
+          pensionAdviserDetails:
+            type: object
+            properties:
+              name:
+                type: string
+                minLength: 1
+                maxLength: 255
+                pattern: ^[a-zA-Z &?*()_À-ÿ '‘’—–‐-]{1,255}$
+              addressDetails:
+                $ref: '#/components/schemas/API1445_addressType'
+              contactDetails:
+                $ref: '#/components/schemas/API1445_contactDetailsType'
+            additionalProperties: false
+            required:
+            - name
+            - addressDetails
+            - contactDetails
+        additionalProperties: false
+        required:
+        - box1
+        - box2
+        - box3
+        - box4
+        - box6
+        - pensionAdviserDetails
+      - type: object
+        properties:
+          box1:
+            type: boolean
+          box2:
+            type: boolean
+          box3:
+            type: boolean
+          box4:
+            type: boolean
+          box5:
+            type: boolean
+            enum:
+            - true
+        additionalProperties: false
+        required:
+        - box1
+        - box2
+        - box3
+        - box4
+        - box5
+    API1445_pspDeclarationDetailsType:
+      type: object
+      properties:
+        box1:
+          type: boolean
+        box2:
+          type: boolean
+        box3:
+          type: boolean
+      additionalProperties: false
+      required:
+      - box1
+      - box2
+      - box3
+    API1445_addressType:
+      oneOf:
+      - type: object
+        properties:
+          nonUKAddress:
+            type: string
+            enum:
+            - 'false'
+          addressLine1:
+            $ref: '#/components/schemas/API1445_addressLineType'
+          addressLine2:
+            $ref: '#/components/schemas/API1445_addressLineType'
+          addressLine3:
+            $ref: '#/components/schemas/API1445_addressLineType'
+          addressLine4:
+            $ref: '#/components/schemas/API1445_addressLineType'
+          countryCode:
+            type: string
+            enum:
+            - GB
+          postalCode:
+            type: string
+            pattern: ^[A-Z]{1,2}[0-9][0-9A-Z]?\s?[0-9][A-Z]{2}$|BFPO\s?[0-9]{1,3}$
+        required:
+        - addressLine1
+        - addressLine2
+        - countryCode
+        - postalCode
+        additionalProperties: false
+      - type: object
+        properties:
+          nonUKAddress:
+            type: string
+            enum:
+            - 'true'
+          addressLine1:
+            $ref: '#/components/schemas/API1445_addressLineType'
+          addressLine2:
+            $ref: '#/components/schemas/API1445_addressLineType'
+          addressLine3:
+            $ref: '#/components/schemas/API1445_addressLineType'
+          addressLine4:
+            $ref: '#/components/schemas/API1445_addressLineType'
+          countryCode:
+            $ref: '#/components/schemas/API1658_countryCodes'
+          postalCode:
+            type: string
+            minLength: 1
+            maxLength: 10
+        required:
+        - addressLine1
+        - addressLine2
+        - countryCode
+        additionalProperties: false
+    API1445_contactDetailsType:
+      type: object
+      properties:
+        telephone:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[0-9 ()+--]{1,24}$
+        mobileNumber:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[0-9 ()+--]{1,24}$
+        fax:
+          type: string
+          minLength: 1
+          maxLength: 24
+          pattern: ^[0-9 ()+--]{1,24}$
+        email:
+          type: string
+          minLength: 3
+          maxLength: 132
+          format: email
+      additionalProperties: false
+      required:
+      - email
+    API1445_successResponse:
+      title: API#1445 Create PSA or PSP Association Success Response Schema
+      type: object
+      additionalProperties: false
+      required:
+      - processingDate
+      properties:
+        processingDate:
+          type: string
+          format: date-time
+        formBundleNumber:
+          type: string
+          minLength: 1
+          maxLength: 255
+    API1445_createPSAOrPSPAssociation_SuccessResponse:
+      type: object
+      required:
+      - success
+      properties:
+        success:
+          $ref: '#/components/schemas/API1445_successResponse'
+    API1445_ApplicationErrorResponse:
+      type: object
+      required:
+      - errors
+      properties:
+        errors:
+          type: object
+          required:
+          - processingDate
+          - code
+          - text
+          properties:
+            processingDate:
+              type: string
+              format: date-time
+            code:
+              type: string
+              description: 'Business validation error code (sourced from source artefacts):
+
+                * `003` - Request could not be processed
+
+                * `004` - Duplicate submission
+
+                * `049` - Invalid PSTR
+
+                * `050` - Invitee PSA/PSP has an active relationship with the scheme
+
+                * `051` - Invalid Invitee PSAID/PSPID
+
+                * `052` - Invalid Inviter PSAID
+
+                * `057` - Inviter PSAID has no active relationship with scheme
+
+                * `145` - At least one of the required fields is missing or has an unexpected value
+
+                * `999` - Technical System Error 
+
+                '
+              enum:
+              - '003'
+              - '004'
+              - '049'
+              - '050'
+              - '051'
+              - '052'
+              - '057'
+              - '145'
+              - '999'
+            text:
+              type: string
+              minLength: 1
+              maxLength: 100
+  responses:
+    UnauthorizedError:
+      description: Unauthorized
+      headers:
+        correlationid:
+          $ref: '#/components/headers/correlationid'
+    NotFoundError:
+      description: Not Found
+      headers:
+        correlationid:
+          $ref: '#/components/headers/correlationid'
+    ForbiddenError:
+      description: Forbidden
+      headers:
+        correlationid:
+          $ref: '#/components/headers/correlationid'
+    API1658_UnprocessableEntityError:
+      description: Unprocessable Entity
+      headers:
+        correlationid:
+          $ref: '#/components/headers/correlationid'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/API1658_ApplicationErrorResponse'
+          example:
+            errors:
+              processingDate: '2026-07-23T00:00:00Z'
+              code: '003'
+              text: The remote endpoint has indicated that request could not be processed.
+    API1857_UnprocessableEntityError:
+      description: Unprocessable Entity
+      headers:
+        correlationid:
+          $ref: '#/components/headers/correlationid'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/API1857_ApplicationErrorResponse'
+          example:
+            errors:
+              processingDate: '2026-07-23T00:00:00Z'
+              code: '003'
+              text: The remote endpoint has indicated that request could not be processed.
+    API1659_UnprocessableEntityError:
+      description: Unprocessable Entity
+      headers:
+        correlationid:
+          $ref: '#/components/headers/correlationid'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/API1659_ApplicationErrorResponse'
+          examples:
+            Code003:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '003'
+                  text: Request could not be processed
+            Code131:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '131'
+                  text: Provided PSPID is already de-limited and hence not valid
+            Code132:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '132'
+                  text: PSP ID provided does not exist.
+    API1442_UnprocessableEntityError:
+      description: Unprocessable Entity
+      headers:
+        correlationid:
+          $ref: '#/components/headers/correlationid'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/API1442_ApplicationErrorResponse'
+          examples:
+            Code003:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '003'
+                  text: Request could not be processed
+            Code046:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '046'
+                  text: Invalid PSAID
+            Code060:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '060'
+                  text: PSAID already de-limited and hence not valid
+            Code131:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '131'
+                  text: Provided PSPID is already de-limited and hence not valid
+            Code132:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '132'
+                  text: PSPID provided does not exist
+            Code999:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '999'
+                  text: Technical System Error
+    API1445_UnprocessableEntityError:
+      description: Unprocessable Entity
+      headers:
+        correlationid:
+          $ref: '#/components/headers/correlationid'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/API1445_ApplicationErrorResponse'
+          examples:
+            Code003:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '003'
+                  text: Request could not be processed
+            Code004:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '004'
+                  text: Duplicate submission
+            Code049:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '049'
+                  text: Invalid PSTR
+            Code050:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '050'
+                  text: Invitee PSA/PSP has an active relationship with the scheme
+            Code051:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '051'
+                  text: Invalid Invitee PSAID/PSPID
+            Code052:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '052'
+                  text: Invalid Inviter PSAID
+            Code057:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '057'
+                  text: Inviter PSAID has no active relationship with scheme
+            Code145:
+              value:
+                errors:
+                  processingDate: '2026-07-23T00:00:00Z'
+                  code: '145'
+                  text: At least one of the required fields is missing or has an unexpected
+                    value
